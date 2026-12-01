@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编译与运行 · SIESTA 手册</title><meta name="description" content="编译 Fortran 求解器，选择 MPI 进程与 OpenMP 线程，核查启动命令。">
+<link rel="canonical" href="https://yihui-l.github.io/SIESTA-websites/Source-Code/run.html"><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/docs-ui.js"></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录"><div class="side-head"><a class="side-brand" href="../"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><g transform="rotate(-20 24 24)"><path d="M3.5 25c0-7 7-15 18-17 12-2 22 4 23 13 1 9-10 17-23 17C11 38 4 33 3.5 25Z"/><path d="M10 25c0-6 5-11 13-12 9-2 16 2 16 9 0 7-7 11-16 12-7 0-13-3-13-9Z"/><path d="M17 25c-1-4 3-7 7-8 5-1 10 1 10 5 0 4-5 7-10 7-4 0-7-1-7-4Z"/><circle cx="25" cy="23" r="1.4" fill="currentColor"/></g></svg><span>SIESTA <small>三维 MHD 平衡手册</small></span></a><form class="side-search" role="search" action="search.html" method="get"><input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required></form></div><nav class="side-toc" aria-label="全站目录"><section><h2><a href="./">源码知识</a></h2><ul><li><a href="geometry.html">坐标网格与边界</a></li><li><a href="physics.html">静态平衡与能量变分</a></li><li><a href="iteration.html">理想迭代与人工电阻</a></li><li><a href="io.html">输入、检查点与输出</a></li><li><a href="run.html" aria-current="page">编译与运行</a></li></ul></section><section><h2><a href="changes.html">SIESTA-lyh 改动记录</a></h2><ul><li><a href="changes.html#evolution">平衡演化与预条件器</a></li><li><a href="mesh-changes.html">网格与坐标变换</a></li><li><a href="io-changes.html">输入、重启与输出</a></li><li><a href="parallel.html">CPU 与混合并行</a></li><li><a href="tests.html">测试与诊断工具</a></li><li><a href="verification.html">验证范围</a></li></ul></section><section><h2><a href="../SIESTA-lyh-example/">W7-X EIM 算例</a></h2><ul><li><a href="../SIESTA-lyh-example/">四组算例对照</a></li><li><a href="../SIESTA-lyh-example/beta008-fixed.html">0.8% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta008-free.html">0.8% β · 自由边界</a></li><li><a href="../SIESTA-lyh-example/beta5-fixed.html">约 5% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta5-free.html">约 5% β · 自由边界</a></li></ul></section></nav></aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+<nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a><span aria-hidden="true">›</span><a href="./">源码知识</a><span aria-hidden="true">›</span><span aria-current="page">编译与运行</span></nav>
+<main class="document" id="main"><h1>编译与运行</h1>
+<span id="run"></span>
+<h2 id="build">编译可执行程序</h2>
+<p>在已配置依赖的 Stellarator-Tools 构建中，将 SIESTA 子项目指向 <code>SIESTA-lyh/</code>。</p>
+        <p>需要 CMake 3.19 或更新版本。CMake 从关联的 LIBSTELL 源目标生成 GMRES 和 NetCDF 字符串读取的兼容副本，在构建目录编译这两份副本，原依赖源码无需手工编辑。WOUT 字符串按文件长度和接收缓冲区长度的较小值读取并补空格。已验证的 LIBSTELL 基线为 <code>cacea89</code>。无法识别的依赖实现会在配置阶段报告。 <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/CMakeLists.txt">依赖兼容构建</a></p>
+<pre><code class="language-sh">cmake -S /path/to/Stellarator-Tools -B /path/to/build \
+  -DBUILD_SIESTA=ON -DCMAKE_BUILD_TYPE=Release -DSIESTA_ENABLE_OPENMP=ON \
+  -DFETCHCONTENT_SOURCE_DIR_SIESTA=/absolute/path/SIESTA-websites/Source-Code/SIESTA-lyh
+cmake --build /path/to/build --target xsiesta -j 8
+</code></pre>
+<p><code>FETCHCONTENT_SOURCE_DIR_SIESTA</code> 指向本次构建所用的 SIESTA-lyh 源码目录。审计构建固定依赖版本并停用框架的自动 pull/checkout；替换源码后应清理旧对象重新编译，以免保留的文件时间戳导致旧对象被复用。</p>
+<h2 id="launch">从算例目录启动</h2>
+<p>从算例目录启动。<code>xsiesta</code> 无参数时读取 <code>siesta.jcf</code>，<code>xsiesta case</code> 读取 <code>siesta_case.jcf</code>。相对路径以工作目录为准。<code>WOUT_FILE</code> 指向已有 VMEC 输出，文件名使用 <code>wout_*.nc</code>。下面命令使用一个 MPI rank 和一个线程。<a href="../SIESTA-lyh-example/">W7-X 输入、输出与运行说明</a></p>
+<pre><code class="language-sh">cd /path/to/case
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \
+MKL_NUM_THREADS=1 mpirun -np 1 /path/to/build/_deps/siesta-build/xsiesta
+</code></pre>
+<h2 id="threads">每个 MPI 进程的线程数</h2>
+<p><code>OMP_THREADS</code> 是 <code>&amp;SIESTA_INFO</code> 中的非负整数。正值优先指定团队规模。默认 <code>0</code> 优先采用 <code>OMP_NUM_THREADS</code>，否则按进程可见资源自动选择，最多 4 线程。兼容环境变量 <code>SIESTA_CPU_THREADS</code> 可在自动分支中提供候选值，仍受 4 线程上限约束。实际团队受资源限制和 <code>OMP_THREAD_LIMIT</code> 约束，小型 Fourier 调用可以使用更少线程。MPI rank 数和核绑定由启动命令或调度器指定。<a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90">线程配置实现</a> · <a href="https://docs.open-mpi.org/en/main/man-openmpi/man1/mpirun.1.html">Open MPI 绑核说明</a></p>
+
+</main><footer class="doc-footer"><a href="../">SIESTA 三维 MHD 平衡手册</a><a href="#top">返回页首</a></footer></div></div></body></html>

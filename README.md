@@ -1,43 +1,14 @@
-# SIESTA Websites
+# SIESTA 三维 MHD 平衡手册
 
-SIESTA-lyh 程序手册和 W7-X 算例的公开网站，无需登录。手册、可编辑文档、SIESTA-lyh 源码快照及算例文件随本仓库提供，浏览网站无需连接私有源码仓库或运行求解器。
+[进入手册首页](https://yihui-l.github.io/SIESTA-websites/)
 
-| 目录 | 内容 | 网站 |
-| --- | --- | --- |
-| [Source-Code](Source-Code/README.md) | 物理原理、输入与输出、编译运行、源码改动及验证范围；包含 [SIESTA-lyh 源码快照](Source-Code/SIESTA-lyh/) | [程序手册](https://yihui-l.github.io/SIESTA-websites/Source-Code/) |
-| [SIESTA-lyh-example](SIESTA-lyh-example/README.md) | W7-X EIM 的 0.8% 与约 5% β 固定、自由边界算例；包含输入、已归档输出、图表及说明 | [算例入口](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/) |
+| 栏目 | 内容 |
+| --- | --- |
+| [源码知识](https://yihui-l.github.io/SIESTA-websites/Source-Code/) | 从 VMEC 参考网格出发，说明力平衡方程、理想位移、人工电阻及固定或自由边界的处理。 |
+| [输入与输出](https://yihui-l.github.io/SIESTA-websites/Source-Code/io.html) | 按边界模式准备 SIESTA 的 namelist、VMEC 平衡与外场文件，区分最佳理想步和最终接受态的 NetCDF 检查点。 |
+| [SIESTA-lyh 改动记录](https://yihui-l.github.io/SIESTA-websites/Source-Code/changes.html) | 按计算环节查阅平衡迭代、网格、输入输出和混合并行的源码改动，以及各项定向检查的覆盖范围。 |
+| [W7-X EIM 算例总览](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/) | 对照四次 100 步运行的输入、力残差和停止原因。各例提供检查点、庞加莱截面、压力与电流分布。 |
+| **0.8% β** · [固定边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta008-fixed.html) · [自由边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta008-free.html) | 使用为目标 β 生成的 VMEC 平衡。固定边界算例沿用自由边界 VMEC 计算给出的最外闭合磁面。 |
+| **约 5% β** · [固定边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta5-fixed.html) · [自由边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta5-free.html) | 两例均读取历史归档的 W7-X EIM WOUT。随附的 VMEC 输入依据这份 WOUT 重建。 |
 
-## 仓库结构
-
-```text
-SIESTA-websites/
-├── Source-Code/
-│   ├── SIESTA-lyh/
-│   └── … 程序手册、可编辑文档及网页资源
-├── SIESTA-lyh-example/
-│   └── W7X/
-│       ├── beta008-fixed/
-│       ├── beta008-free/
-│       ├── beta5-fixed/
-│       └── beta5-free/
-├── README.md
-└── .nojekyll
-```
-
-`Source-Code/` 收录由原 `Documents/` 迁移的可编辑文档，并将公开的 SIESTA-lyh 源码置于 `Source-Code/SIESTA-lyh/`。各算例目录保留已有输入、计算输出、图表、诊断记录、许可说明和文件校验清单。β 定义、数据来源、运行版本及停止原因见各算例文档。
-
-## 本机预览
-
-在仓库根目录运行：
-
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1
-```
-
-打开 [本机手册](http://127.0.0.1:8765/Source-Code/) 或 [本机算例入口](http://127.0.0.1:8765/SIESTA-lyh-example/)。这些地址仅供运行该 HTTP 服务的机器使用；对外访问请使用上表中的网站链接。
-
-## 维护
-
-源码快照、通用技术文档和算例资料分别在对应目录维护。更新程序版本时核对源码快照与文档中的版本说明；已归档算例继续注明其实际使用的源码版本，迁移网页不改变其计算结果。源码改动清单面向当前版本按 item 维护，同一内容并入已有条目，独立内容新增条目。
-
-GitHub Pages 从 `main` 分支根目录发布；`.nojekyll` 保留静态文件的原样发布。网页入口位于 `Source-Code/` 和 `SIESTA-lyh-example/` 各自目录内。网站浏览与文档展示不替代物理验证，达到设定迭代步数也不代表平衡已经收敛。
+网页位于 `Source-Code/` 和 `SIESTA-lyh-example/`。GitHub Pages 从 `gh-pages` 分支发布。主分支保存[维护版源码及 MIT 许可证](Source-Code/SIESTA-lyh/)、[版本记录](Source-Code/SOURCE_VERSION.md)和[四组算例的原始文件](SIESTA-lyh-example/W7X/)。

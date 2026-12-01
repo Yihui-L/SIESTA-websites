@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>输入、检查点与输出 · SIESTA 手册</title><meta name="description" content="按运行模式准备 namelist、VMEC 平衡和外部磁场，辨认检查点、日志和剖面的写出条件。">
+<link rel="canonical" href="https://yihui-l.github.io/SIESTA-websites/Source-Code/io.html"><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/docs-ui.js"></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录"><div class="side-head"><a class="side-brand" href="../"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><g transform="rotate(-20 24 24)"><path d="M3.5 25c0-7 7-15 18-17 12-2 22 4 23 13 1 9-10 17-23 17C11 38 4 33 3.5 25Z"/><path d="M10 25c0-6 5-11 13-12 9-2 16 2 16 9 0 7-7 11-16 12-7 0-13-3-13-9Z"/><path d="M17 25c-1-4 3-7 7-8 5-1 10 1 10 5 0 4-5 7-10 7-4 0-7-1-7-4Z"/><circle cx="25" cy="23" r="1.4" fill="currentColor"/></g></svg><span>SIESTA <small>三维 MHD 平衡手册</small></span></a><form class="side-search" role="search" action="search.html" method="get"><input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required></form></div><nav class="side-toc" aria-label="全站目录"><section><h2><a href="./">源码知识</a></h2><ul><li><a href="geometry.html">坐标网格与边界</a></li><li><a href="physics.html">静态平衡与能量变分</a></li><li><a href="iteration.html">理想迭代与人工电阻</a></li><li><a href="io.html" aria-current="page">输入、检查点与输出</a></li><li><a href="run.html">编译与运行</a></li></ul></section><section><h2><a href="changes.html">SIESTA-lyh 改动记录</a></h2><ul><li><a href="changes.html#evolution">平衡演化与预条件器</a></li><li><a href="mesh-changes.html">网格与坐标变换</a></li><li><a href="io-changes.html">输入、重启与输出</a></li><li><a href="parallel.html">CPU 与混合并行</a></li><li><a href="tests.html">测试与诊断工具</a></li><li><a href="verification.html">验证范围</a></li></ul></section><section><h2><a href="../SIESTA-lyh-example/">W7-X EIM 算例</a></h2><ul><li><a href="../SIESTA-lyh-example/">四组算例对照</a></li><li><a href="../SIESTA-lyh-example/beta008-fixed.html">0.8% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta008-free.html">0.8% β · 自由边界</a></li><li><a href="../SIESTA-lyh-example/beta5-fixed.html">约 5% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta5-free.html">约 5% β · 自由边界</a></li></ul></section></nav></aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+<nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a><span aria-hidden="true">›</span><a href="./">源码知识</a><span aria-hidden="true">›</span><span aria-current="page">输入、检查点与输出</span></nav>
+<main class="document" id="main"><h1>输入、检查点与输出</h1>
+<span id="ipo"></span>
+<p>SIESTA-lyh 的主程序 <code>xsiesta</code> 由 Fortran 实现。一次运行从 VMEC 平衡或已有 SIESTA 检查点建立初态，以力残差衡量平衡迭代，写出 NetCDF 检查点与诊断文件。</p>
+<h2 id="inputs">按运行模式准备文件</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">模式</th><th scope="col">关键开关</th><th scope="col">Namelist 之外的输入</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">固定边界初始化</th>
+          <td><code>LRESTART=F</code><br><code>L_VESSEL=F</code></td>
+          <td><code>WOUT_FILE</code> 指定 VMEC 结果 <code>wout_*.nc</code>，提供初始平衡和边界几何。</td>
+        </tr>
+        <tr>
+          <th scope="row">自由边界初始化</th>
+          <td><code>LRESTART=F</code><br><code>L_VESSEL=T</code></td>
+          <td>VMEC 结果 <code>WOUT_FILE</code>、计算外壁 <code>VESSEL_FILE</code>、外部线圈网格 <code>MGRID_FILE</code>。BMW 使用 <code>mgrid_*.nc</code> 中各线圈组的矢势分量 <code>ar_###</code>、<code>ap_###</code>、<code>az_###</code>，按 VMEC 结果的 <code>extcur</code> 加权。</td>
+        </tr>
+        <tr>
+          <th scope="row">从 SIESTA 重启</th>
+          <td><code>LRESTART=T</code><br><code>L_VESSEL</code> 与检查点对应</td>
+          <td><code>RESTART_INPUT_EXT</code> 指定读入 <code>siesta_&lt;RESTART_INPUT_EXT&gt;.nc</code>。省略时，读取 <code>siesta_&lt;RESTART_EXT&gt;.nc</code>。自由边界重启的 <code>NSIN</code> 应与保存时的等离子体内径向点数相同。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>初次运行直接读取上游生成的 <code>wout</code> 和所需的 <code>mgrid</code>。<code>input.*</code>、<code>coils.*</code>、<code>input_xgrid.dat</code> 用于准备这些文件。重启时，<code>WOUT_FILE</code> 仍须填入符合 <code>wout_*.nc</code> 规则的名称，供日志命名。固定、自由边界重启均已用仅含 Namelist 和主检查点的目录验证。 <a href="../SIESTA-lyh-example/">W7-X 算例</a> · <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90">初始化与重启入口</a></p>
+
+
+
+  <h2 id="process">从初态到平衡迭代</h2>
+  <ol>
+    <li>首次运行将 VMEC 初态映射到 SIESTA 网格。自由边界再构造外壁以内的外扩网格，并通过 BMW/PCHELMS 求初始外场。重启则直接恢复检查点中的网格、几何和场量。</li>
+    <li>计算离散 MHD 力残差，先进入对角预条件阶段，再根据残差和剩余步数进入块预条件阶段。<code>LADD_PERT</code>、<code>LRESISTIVE</code> 控制种子扰动和电阻更新。</li>
+    <li>用日志中的 <code>F2(MHD)</code> 核对 <code>FTOL</code>，并结合 <code>NITER</code> 判断是达到容差还是用完迭代步数。手册的四组 W7-X 算例均设置 <code>NITER=100</code>，各例记录实际停止原因。</li>
+  </ol>
+  <p><a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90">Namelist 参数</a> · <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90">迭代与写盘条件</a></p>
+
+  <h2 id="outputs">输出文件与写出条件</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">文件</th><th scope="col">内容与用途</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>siesta_&lt;RESTART_EXT&gt;.nc</code></th><td>理想子步检查点。默认保留力残差最小的理想状态，<code>L_FORCE_RESTART=T</code> 时写出每步的理想状态。</td></tr>
+        <tr><th scope="row"><code>siesta_&lt;RESTART_EXT&gt;_final.nc</code></th><td>正常收尾时保存末次完整接受状态，包括已提交的扩散和种子。可用作重启输入。</td></tr>
+        <tr><th scope="row"><code>output_&lt;算例&gt;_&lt;NSIN&gt;X&lt;MPOLIN&gt;X&lt;NTORIN&gt;.txt</code></th><td>运行日志。算例名取自 Namelist 中 <code>WOUT_FILE</code> 去掉 <code>wout_</code> 和 <code>.nc</code> 的文件名，三个整数依次补零至 4、3、3 位。</td></tr>
+        <tr><th scope="row"><code>siesta_&lt;RESTART_EXT&gt;_free.nc</code></th><td>自由边界首次初始化的 PCHELMS 矢势谱。继续计算时读取主检查点。</td></tr>
+        <tr><th scope="row"><code>siesta_profiles.txt</code><br><code>siesta_profiles_pest.txt</code></th><td>从 VMEC 初始化的运行结束时写出，分别记录 SIESTA 坐标与 PEST 坐标下的剖面诊断。</td></tr>
+        <tr><th scope="row"><code>&lt;RESTART_EXT&gt;-pressure-CYL-####.dat</code><br><code>&lt;RESTART_EXT&gt;-pressure-FLUX-####.dat</code></th><td>分别保存柱坐标截面和磁通坐标的压强图数据，文件名带至少四位迭代编号。</td></tr>
+        <tr><th scope="row"><code>&lt;RESTART_EXT&gt;-bfield_tracing-####.dat</code></th><td><code>L_TRACING=T</code> 时生成，可供 XPOINCARE 追踪磁场线。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>从 VMEC 初始化时，图形诊断默认在收尾阶段写出，<code>L_OUTPUT_ALLITER=T</code> 可逐步导出。当前重启路径写日志和检查点，跳过剖面及图形导出。 <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/restart_mod.f90">NetCDF 结构</a> · <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/diagnostics_mod.f90">剖面诊断</a> · <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90">图形与追踪输出</a></p>
+        <p>新检查点含 <code>checkpoint_role</code>、<code>iteration</code>、<code>termination_reason</code>、<code>converged</code>、<code>ftol</code>。最终文件的 <code>termination_reason</code> 区分 <code>converged</code>、<code>iteration_limit</code> 与 <code>solver_stalled</code> 等。退出码 0 表示运行正常收尾，是否达到平衡容差看 <code>converged</code> 和末态 <code>fsq</code>。从 <code>siesta_case_final.nc</code> 重启时设 <code>LRESTART=T</code>、<code>RESTART_INPUT_EXT=&quot;case_final&quot;</code>、<code>RESTART_EXT=&quot;case_resume&quot;</code>。省略 <code>RESTART_INPUT_EXT</code> 时使用 <code>RESTART_EXT</code> 作输入名。标记为最终状态的输入文件受到覆盖保护。关闭图形仍生成首次运行的剖面诊断。 <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90">重启入口</a></p>
+<p>准备好这些文件后，可按<a href="run.html">编译与运行</a>中的命令启动计算。</p>
+
+</main><footer class="doc-footer"><a href="../">SIESTA 三维 MHD 平衡手册</a><a href="#top">返回页首</a></footer></div></div></body></html>
