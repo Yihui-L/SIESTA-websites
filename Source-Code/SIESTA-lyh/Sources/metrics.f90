@@ -618,38 +618,36 @@
       SUBROUTINE tolowerf(xsupsij, xsupuij, xsupvij,                     &
                           xsubsij, xsubuij, xsubvij, nsmin, nsmax)
       USE stel_kinds
-      USE island_params, ONLY: ns=>ns_i, nuv=>nuv_i
+      USE island_params, ONLY: nuv=>nuv_i
 
       IMPLICIT NONE
 
 !  Declare Arguments
-      REAL(dp), DIMENSION(nuv,ns), INTENT(in)  :: xsupsij  !  MRC: Why ns and not nsmin:nsmax here?
-      REAL(dp), DIMENSION(nuv,ns), INTENT(in)  :: xsupuij
-      REAL(dp), DIMENSION(nuv,ns), INTENT(in)  :: xsupvij
-      REAL(dp), DIMENSION(nuv,ns), INTENT(out) :: xsubsij
-      REAL(dp), DIMENSION(nuv,ns), INTENT(out) :: xsubuij
-      REAL(dp), DIMENSION(nuv,ns), INTENT(out) :: xsubvij
       INTEGER, INTENT(in)                        :: nsmin
       INTEGER, INTENT(in)                        :: nsmax
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(in)  :: xsupsij
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(in)  :: xsupuij
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(in)  :: xsupvij
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(out) :: xsubsij
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(out) :: xsubuij
+      REAL(dp), DIMENSION(nuv,nsmin:nsmax), INTENT(out) :: xsubvij
 
 !  Local variables
       INTEGER                                    :: js
-      INTEGER                                    :: js1
 
 !  Start executable code.
       DO js = nsmin, nsmax
-         js1 = js - nsmin + 1
-         xsubsij(:,js1) = gssf(:,js)*xsupsij(:,js1)                      &
-                        + gsuf(:,js)*xsupuij(:,js1)                      &
-                        + gsvf(:,js)*xsupvij(:,js1)
+         xsubsij(:,js) = gssf(:,js)*xsupsij(:,js)                      &
+                        + gsuf(:,js)*xsupuij(:,js)                      &
+                        + gsvf(:,js)*xsupvij(:,js)
 
-         xsubuij(:,js1) = gsuf(:,js)*xsupsij(:,js1)                      &
-                        + guuf(:,js)*xsupuij(:,js1)                      &
-                        + guvf(:,js)*xsupvij(:,js1)
+         xsubuij(:,js) = gsuf(:,js)*xsupsij(:,js)                      &
+                        + guuf(:,js)*xsupuij(:,js)                      &
+                        + guvf(:,js)*xsupvij(:,js)
 
-         xsubvij(:,js1) = gsvf(:,js)*xsupsij(:,js1)                      &
-                        + guvf(:,js)*xsupuij(:,js1)                      &
-                        + gvvf(:,js)*xsupvij(:,js1)
+         xsubvij(:,js) = gsvf(:,js)*xsupsij(:,js)                      &
+                        + guvf(:,js)*xsupuij(:,js)                      &
+                        + gvvf(:,js)*xsupvij(:,js)
       END DO
 
 !  FIXME: CHECK THIS

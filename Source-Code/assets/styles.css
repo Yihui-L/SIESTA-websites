@@ -87,9 +87,26 @@ pre code { color: inherit; padding: 0; border: 0; background: none; font-size: i
 .crumbs a,.doc-footer a { color: inherit; text-decoration: none; }
 .crumbs a:hover,.doc-footer a:hover { text-decoration: underline; }
 .crumbs span { color: #9a919f; }
-.document { margin-top: 1.6rem; }
-.document h1 { margin: 0 0 1.5rem; }
-.document h2 { margin-top: 1.7rem; }
+/* The book's heading scale is independent of the navigation. */
+.document { margin-top: 1.6rem; line-height: 1.7; overflow-wrap: anywhere; }
+.document :is(h1,h2,h3,h4) { text-align: left; }
+.document h1 { margin: 0 0 1.5rem; color: #422451; font: 700 1.75rem/1.38 var(--title); }
+.document h2 {
+  margin: 1.7rem 0 .85rem; padding-bottom: .32rem; border-bottom: 1px solid #c7d6e0;
+  color: #205579; font: 700 1.5rem/1.4 var(--title);
+}
+.document h3 { margin: 1.12rem 0 .52rem; color: #58366b; font: 700 1.25rem/1.4 var(--title); }
+.document h4 { margin: .85rem 0 .24rem; color: #404040; font: 700 1rem/1.5 var(--sans); }
+.document p { margin-bottom: .86rem; }
+.document li + li { margin-top: .46rem; }
+.document li::marker { color: #205579; font-weight: 700; }
+.document .change-list > li > h3:first-child { margin-top: 0; }
+.document .change-list > li > p + p { margin-top: .65rem; }
+.document :is(.table-wrap,.table-scroll,.equation,pre) { max-width: 100%; overflow-x: auto; }
+.document .table-wrap table,.document .table-scroll table { min-width: 33rem; }
+.document figcaption { margin: 0 0 .42rem; line-height: 1.55; }
+.document .case-gallery figure { min-width: 0; }
+.document .search-section { display: block; color: var(--muted); font-size: .88rem; }
 .document .hero h1,.cover h1 { margin-top: 0; }
 .cover { padding: .45rem 0 .7rem; }
 .cover p, .hero .lead { color: var(--ink); font-size: 1rem; max-width: 48em; }

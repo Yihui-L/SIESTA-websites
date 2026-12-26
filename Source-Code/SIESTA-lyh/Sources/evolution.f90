@@ -454,7 +454,7 @@
       USE siesta_state, ONLY: update_state
       USE blocktridiagonalsolver_s, ONLY: RefactorHessian      
       USE timer_mod, ONLY: gmres_time
-      USE restart_mod, ONLY: restart_write
+      USE restart_mod, ONLY: write_equilibrium_checkpoint
       USE vmec_info, ONLY: vmec_curtor
 
       IMPLICIT NONE
@@ -617,7 +617,7 @@
       l_ApplyPrecon = .false.
       l_linearize = .false.
       l_getfsq = .true.
-      fsq_lin = -1
+      fsq_trial = -1
 
 !  Choose time-stepping algorithm. Update covariant Fourier components the
 !  forces to evolve the contravariant components of the displacement.
@@ -788,7 +788,7 @@
                                   ngmres_steps
             END IF
            
-            IF (fsq_lin .EQ. -1) THEN
+            IF (fsq_trial .EQ. -1) THEN
                WRITE (iprint, 100)                                       &
                                niter, (wtotal-wtotal0)*1.E6_dp/wtotal0,  &
                                fsq_total1, fsqvs, fsqvu,                 &
@@ -796,7 +796,7 @@
             ELSE
                WRITE (iprint, 102)                                       &
                                niter, (wtotal-wtotal0)*1.E6_dp/wtotal0,  &
-                               fsq_total1, fsq_lin, fsqvs, fsqvu,        &
+                               fsq_total1, fsq_trial, fsqvs, fsqvu,        &
                                fsqvv, v2tot*delta_t, nfun_calls
             END IF
          END DO
@@ -805,13 +805,9 @@
       CALL second0(skston)
       IF (fsq_total1 .LT. fsq_min .or. l_force_restart) THEN
          fsq_min = fsq_total1
-!  The covariant force has already been gathered for the step diagnostics.
-         CALL gather_array(gc_sup)
-         IF (iam .eq. 0) THEN
-            CALL restart_write(restart_ext, wout_file, niter,                 &
-                               TRIM(MERGE('forced_ideal','best_ideal  ',l_force_restart)), &
-                               'in_progress', ftol)
-         END IF
+         CALL write_equilibrium_checkpoint(restart_ext, wout_file, niter,     &
+                         TRIM(MERGE('forced_ideal','best_ideal  ',l_force_restart)), &
+                         'in_progress', ftol)
       END IF
       CALL second0(skstoff)
       evolve_restart_file_time=evolve_restart_file_time+(skstoff-skston)
@@ -848,7 +844,7 @@
 65    FORMAT(' LEVMARQ_PARAM: ',1pe10.2,' MU_PAR: ',1pe10.2)
 70    FORMAT(' NEQS: ', i6,' NS: ',i4,' MPOL: ',i4,' NTOR: ',i4,         &
              ' NTHETA: ', i4,' NZETA: ',i4, ' NGMRES-STEPS: ', i4,//,   &
-             ' NITER (W-W0)/W0*1E6    F2(MHD)    F2(LIN)',              &
+             ' NITER (W-W0)/W0*1E6    F2(MHD)  F2(TRIAL)',              &
              '    F2SUBS     F2SUBU     F2SUBV     |V|rms     NCALLS')
 100   FORMAT(1x,i5,1x, 1pe12.4, 2x, 1x,1pe10.3, 2x,9 ('-'),              &
              4(1x,1pe10.3),i9)

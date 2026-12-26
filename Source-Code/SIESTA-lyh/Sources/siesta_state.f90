@@ -99,7 +99,8 @@
          nsmin = MAX(1, startglobrow)
          nsmax = MIN(endglobrow, ns)
 
-         CALL init_state(.true.)
+!  B.grad(p) and the pressure filter must use the just-committed state.
+         CALL init_state(.FALSE.)
 
 !  Compute co-variant and contravariant components of current (times jacobian)
 !  need for divJ, BdotJ

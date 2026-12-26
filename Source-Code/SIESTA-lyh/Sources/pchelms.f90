@@ -137,9 +137,8 @@
          CALL DUMP_B(js, 666)
       END DO
 
-      nsmin = startglobrow
-      nsmax = MIN(ns, endglobrow + 1)
-      CALL divb(nsmin, nsmax)
+!  div_h reads the upper halo internally. Count each radial row once.
+      CALL divb(startglobrow, endglobrow)
 
 #if defined(MPI_OPT)
       IF (PARSOLVER) THEN

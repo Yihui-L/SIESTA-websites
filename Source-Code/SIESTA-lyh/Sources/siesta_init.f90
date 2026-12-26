@@ -174,12 +174,9 @@
          RETURN
       END IF
 
-!  pijh is unfiltered
-      n1 = MAX(1, startglobrow)
+!  The first half-grid slot is axis padding, not a pressure sample.
+      n1 = MAX(2, startglobrow)
       n2 = MIN(ns, endglobrow)
-      IF (n1 .EQ. 1) THEN
-         pfilter(:,:,1) = 0
-      END IF
       temp(1) = SUM((pijh0(:,:,n1:n2) - pfilter(:,:,n1:n2))**2)
       temp(2) = SUM((pijh0(:,:,n1:n2) + pfilter(:,:,n1:n2))**2)
 #if defined(MPI_OPT)
@@ -188,6 +185,8 @@
 #endif
       IF (temp(2) .ne. zero) THEN
          ste(1) = SQRT(temp(1)/temp(2))
+      ELSE
+         ste(1) = zero
       END IF
       DEALLOCATE(pfilter)
 
@@ -215,18 +214,14 @@
        nsmin1=MAX(1,startglobrow-1); nsmax1=MIN(endglobrow+2,ns)
        n1 = ntheta; n2 = nzeta
        
-       IF (lpar) THEN
-          n3 = nsmax1-nsmin1+1
-          l_par_state=.TRUE.
-       ELSE
-          n3 = ns
-          l_par_state=.FALSE.
-       END IF
-
+       l_par_state = lpar
+!  Output temporarily requests the global domain. On small partitions the
+!  wider half-grid halo may already span every surface, while the current
+!  and perturbation arrays still cover only the local block.
        IF (lalloc) THEN
-          IF (SIZE(bsupsijh0,3) .EQ. n3) THEN
-             lrealloc = .FALSE.
-          END IF
+          lrealloc = LBOUND(bsupsijh0,3) /= nsmin1 .OR. UBOUND(bsupsijh0,3) /= nsmax1 .OR. &
+                     LBOUND(ksupsijf0,3) /= nsmin1 .OR. UBOUND(ksupsijf0,3) /= nsmax .OR.  &
+                     LBOUND(ksupsijf,3) /= nsmin .OR. UBOUND(ksupsijf,3) /= nsmax
           IF (lrealloc) THEN
              DEALLOCATE (jvsupsijf, jvsupuijf, jvsupvijf,                      &
                          bsupsijf0, bsupuijf0, bsupvijf0,                      &
@@ -309,9 +304,8 @@
        END IF
 
        IF (lalloc) THEN
-          IF (SIZE(ksupsmnsf,3) .EQ. n3) THEN
-             lrealloc = .FALSE.
-          END IF
+          lrealloc = LBOUND(ksupsmnsf,3) /= nsmin1 .OR. UBOUND(ksupsmnsf,3) /= nsmax .OR. &
+                     LBOUND(djpmnch,3) /= nsmin .OR. UBOUND(djpmnch,3) /= nsmax
           IF (lrealloc) THEN
              DEALLOCATE(ksupsmnsf, ksupumncf, ksupvmncf,                    &
                         djpmnch, djbsupsmnsh, djbsupumnch, djbsupvmnch,     &

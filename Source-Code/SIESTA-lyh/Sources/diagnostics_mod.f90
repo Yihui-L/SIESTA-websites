@@ -299,9 +299,10 @@ INTEGER                 :: s,m,n
         pijh = ksupvijf0/jacobf
         CALL WRITE_SPECTRA(pijh, pmnh, f_cos, f_sin, ifull, 'J^v', fsq_total)
 
-!K|| = (J*B)/B**2 (SPH:040915)
-        CALL bdotj(bdotjijh)
-        pijh = bdotjijh*jacobh
+!  Form K_parallel on the half mesh before the Jacobian-weighted interpolation
+!  in WRITE_SPECTRA. Its ratio cancels the common field normalization.
+        CALL bdotj(bdotjijh, kparallel=pijh)
+        pijh = pijh*jacobh
         DEALLOCATE(bdotjijh)
         CALL WRITE_SPECTRA(pijh, pmnh, f_cos, f_sin, ihalf, 'K||', fsq_total)
 
@@ -423,7 +424,7 @@ INTEGER                 :: s,m,n
       INTEGER  :: n, m, js
       INTEGER  :: mnmax
       REAL(dp) :: sj, rms_value
-      CHARACTER (LEN=36) :: p_format
+      CHARACTER (LEN=64) :: p_format
       INTEGER, DIMENSION(:,:), ALLOCATABLE :: m_array
       INTEGER, DIMENSION(:,:), ALLOCATABLE :: n_array
 !-----------------------------------------------
@@ -435,6 +436,9 @@ INTEGER                 :: s,m,n
       ALLOCATE(n_array(0:mpol,-ntor:ntor))
 
       DO n = -ntor, ntor
+!  Coefficients are written with m varying fastest. Each column needs the
+!  physical toroidal mode, which can differ from its slot in a sparse basis.
+         n_array(:,n) = fourier_context%tor_modes(n)
          DO m = 0, mpol
             m_array(m,n) = m
          END DO
@@ -444,9 +448,7 @@ INTEGER                 :: s,m,n
 
       WRITE (p_format,1000) mnmax
       WRITE (iunit,p_format) '      ','   ','MPOL--->', m_array
-      WRITE (p_format,1000) mnmax
-      WRITE (iunit,p_format) 'RADIUS','RMS','NTOR--->',                        &
-     &                       fourier_context%tor_modes
+      WRITE (iunit,p_format) 'RADIUS','RMS','NTOR--->', n_array
 
       WRITE (p_format,1002) mnmax
       DO js = 2, ns
@@ -457,8 +459,8 @@ INTEGER                 :: s,m,n
 
       DEALLOCATE(m_array, n_array)
 
-1000  FORMAT('(a,8x,a,6x,a,',i3,'(2x,i12))')
-1002  FORMAT('(f6.3,2x,es12.5,14x,',i4,'(2x,es12.5))')
+1000  FORMAT('(a,8x,a,6x,a,',i0,'(2x,i12))')
+1002  FORMAT('(f6.3,2x,es12.5,14x,',i0,'(2x,es12.5))')
 
       END SUBROUTINE SIESTA_PROFILES
 
@@ -482,11 +484,9 @@ INTEGER                 :: s,m,n
 !
 !     COMPUTE B DOT GRAD P AT FULL-GRID POINTS (sans endpts)
 !
-      nsmin=ns_min; nsmax=ns_max
-      
-      ALLOCATE(bgradpf(ntheta,nzeta,nsmin:nsmax), stat=istat)
+      ALLOCATE(bgradpf(ntheta,nzeta,ns_min:ns_max), stat=istat)
       CALL ASSERT(istat.EQ.0,'Allocation error in BGRADP')
-      CALL get_bgradp(nsmin, nsmax)
+      CALL get_bgradp(ns_min, ns_max)
 
       DEALLOCATE (bgradpf, stat=istat)
 
@@ -510,6 +510,7 @@ INTEGER                 :: s,m,n
       INTEGER                                  :: istat
       INTEGER                                  :: n1
       INTEGER                                  :: n2
+      INTEGER                                  :: nsmin, nsmax
       REAL (dp), DIMENSION(:,:,:), ALLOCATABLE :: dpduijf
       REAL (dp), DIMENSION(:,:,:), ALLOCATABLE :: dpdvijf
       REAL (dp), DIMENSION(2)                  :: temp(2)
@@ -534,10 +535,10 @@ INTEGER                 :: s,m,n
       CALL to_full_mesh(pijh0_du, dpduijf)
       CALL to_full_mesh(pijh0_dv, dpdvijf)
 
-      nsmax = MIN(endglobrow, ns)
+      nsmax = MIN(ns_max, ns)
       n1 = MAX(2, nsmin)
       n2 = MIN(nsh, nsmax)
-!  Get all values except first and
+!  The two boundary nodes are excluded from the parallel pressure gradient.
       bgradpf(:,:,n1:n2) = bsupsijf0(:,:,n1:n2)*pijf0_ds(:,:,n1:n2)            &
                          + bsupuijf0(:,:,n1:n2)*dpduijf(:,:,n1:n2)             &
                          + bsupvijf0(:,:,n1:n2)*dpdvijf(:,:,n1:n2)
@@ -547,8 +548,8 @@ INTEGER                 :: s,m,n
                           bsupvijf0(:,:,n1:nsmax)**2)*                         &
                          pijf0(:,:,n1:nsmax)**2*wint(:,:,n1:nsmax))
 
-!  Ignore inner s<0.1 for this diagnostic
-      n1 = MAX(ns/20, nsmin)
+!  Restrict the diagnostic to the existing interior cut and owned rows.
+      n1 = MAX(ns/20, n1)
       wbgradp = SUM(bgradpf(:,:,n1:n2)**2*wint(:,:,n1:n2))
       temp(1) = tnorm_bgradp
       temp(2) = wbgradp
@@ -561,23 +562,30 @@ INTEGER                 :: s,m,n
       tnorm_bgradp = temp(1)
       wbgradp = temp(2)
 
+      bgradp_rms = zero
+      max_bgradp = zero
+      min_bgradp = zero
       IF (tnorm_bgradp .GT. zero) THEN
          bgradp_rms = SQRT(wbgradp/tnorm_bgradp)
          tnorm_bgradp = SQRT(tnorm_bgradp/ns)
 
-!  Ignore first point
-         max_bgradp = MAXVAL(bgradpf(:,:,n1:n2))/tnorm_bgradp
-         min_bgradp = MINVAL(bgradpf(:,:,n1:n2))/tnorm_bgradp
-         temp(1) = max_bgradp
-         temp(2) = -min_bgradp
+!  An entire MPI slab can lie inside the excluded region. Reduce unscaled
+!  extrema to avoid dividing an empty MAXVAL sentinel by a small norm.
+         temp = -HUGE(0.0_dp)
+         IF (n1 .LE. n2) THEN
+            temp(1) = MAXVAL(bgradpf(:,:,n1:n2))
+            temp(2) = -MINVAL(bgradpf(:,:,n1:n2))
+         END IF
 #if defined(MPI_OPT)
          IF (PARSOLVER) THEN
             CALL MPI_ALLREDUCE(MPI_IN_PLACE, temp, 2, MPI_REAL8, MPI_MAX,      &
                                SIESTA_COMM, MPI_ERR)
          END IF
 #endif
-         max_bgradp = temp(1)
-         min_bgradp = -temp(2)
+         IF (temp(1) .GT. -HUGE(0.0_dp)) THEN
+            max_bgradp = temp(1)/tnorm_bgradp
+            min_bgradp = -temp(2)/tnorm_bgradp
+         END IF
          IF (.not.lasym) THEN
 !  Reflect onto u = pi - 2*pi: bgradp has sin parity.
             max_bgradp = MAX(max_bgradp, -min_bgradp)
@@ -627,7 +635,7 @@ INTEGER                 :: s,m,n
       END SUBROUTINE TFLUX
 
 
-      SUBROUTINE bdotj (bdotjijhA)
+      SUBROUTINE bdotj (bdotjijhA, kparallel)
 !
 !     WRITTEN 08-20-07 BY R. SANCHEZ AS PART OF THE ORNL SIESTA PROJECT (c)
 !     
@@ -636,6 +644,7 @@ INTEGER                 :: s,m,n
 !   D u m m y   A r g u m e n t
 !-----------------------------------------------
         REAL(dp), ALLOCATABLE, DIMENSION(:,:,:) :: bdotjijhA
+        REAL(dp), OPTIONAL, INTENT(OUT) :: kparallel(ntheta,nzeta,ns)
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
@@ -746,6 +755,15 @@ INTEGER                 :: s,m,n
         
         work1 = bsupsijh0*bsubsijh + bsupuijh0*bsubuijh +               &  ! |B|**2
                 bsupvijh0*bsubvijh
+!  The coefficient of B in the parallel current is (J.B)/(B.B).
+!  Keep the original J.B for the diagnostics below and the same interior
+!  support as its half-mesh numerator. Unavailable samples stay zero.
+        IF (PRESENT(kparallel)) THEN
+           kparallel = zero
+           WHERE (work1(:,:,3:nsh-1) .GT. zero)
+              kparallel(:,:,3:nsh-1) = bdotjijhA(:,:,3:nsh-1)/work1(:,:,3:nsh-1)
+           END WHERE
+        END IF
         work2 = ksupsijh*ksubsijh + ksupuijh*ksubuijh +                 &  ! |J|**2
                 ksupvijh*ksubvijh
        
@@ -971,6 +989,8 @@ INTEGER                 :: s,m,n
                     work1, work2)
 
 
+!  Match bdotj for a zero Lorentz force or an empty diagnostic interval.
+        tnorm = MAX(tnorm, EPSILON(tnorm))
         tnorm2= MAX(tnorm2,EPSILON(tnorm2))
         bdotj2_rms = SQRT(ABS(bdotj_rms))/tnorm2                          ! RMS of bdotj/|J|*|B|  
         bdotj_rms  = SQRT(ABS(bdotj_rms))/tnorm                           ! RMS of bdotj/|JxB|  

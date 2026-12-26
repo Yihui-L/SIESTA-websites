@@ -167,7 +167,8 @@
 !>  @brief[in]  getwmhd Callback function to compute the total stored energy.
 !-------------------------------------------------------------------------------
       SUBROUTINE add_perturb(xc, getwmhd)
-      USE, INTRINSIC :: ieee_arithmetic, ONLY: ieee_is_finite
+      USE, INTRINSIC :: ieee_arithmetic, ONLY: ieee_is_finite, ieee_value,     &
+                                                ieee_quiet_nan
       USE siesta_error
       USE fourier, ONLY: f_cos, f_sin, f_none
       USE siesta_namelist, ONLY: HelPert, HelPhase, eta_factor, lresistive, mres
@@ -212,6 +213,7 @@
       REAL (dp)                               :: rad
       REAL (dp)                               :: chip0
       REAL (dp)                               :: phip0
+      REAL (dp)                               :: iota_res
       LOGICAL                                 :: lresist_save
       REAL (dp)                               :: p_width
 #if defined(JDOTB_PERT)
@@ -305,7 +307,7 @@
             DO WHILE (jstart .le. ns - 1)
 
                IF (.not.FindResonance(mres0, nres0*nfp, chipf_i, phipf_i, &
-                                      hs_i, rad, jstart)) THEN
+                                      hs_i, rad, jstart, chip0, phip0)) THEN
                   EXIT
                END IF
 
@@ -315,7 +317,7 @@
 !  update_bfield applies the radial resistivity window before taking the curl.
                DO irscale = 1, irad_scale
                   CALL GetResPert(irscale, mres0, n, rad, HelPert0, HelPert0A, &
-                                  chip0, phip0, p_width)
+                                  p_width)
                   xc = 0
 !  FIXME: Why call this again with the same inputs?
                   wmhd = getwmhd(xc)
@@ -333,13 +335,18 @@
                irscale = imin
          
                IF (iam .eq. 0) THEN
+                  IF (phip0 .ne. zero) THEN
+                     iota_res = chip0/phip0
+                  ELSE
+                     iota_res = ieee_value(0.0_dp, ieee_quiet_nan)
+                  END IF
                   DO iprint = 6, unit_out, unit_out - 6
                      IF (lverbose .or. iprint .ne. 6) THEN
                         WRITE (iprint, 1001) 10**6*(wmhd - w0), mres0, nres0,  &
                                              HelPert0*normal, rad,             &
                                              ABS(mres0*chip0 +                 &
                                                  nres0*nfp*phip0),             &
-                                             chip0/phip0, p_width_min
+                                             iota_res, p_width_min
                      END IF
                   END DO
 
@@ -348,7 +355,7 @@
                END IF
          
                CALL GetResPert(irscale, mres0, n, rad, HelPert0, HelPert0A,    &
-                               chip0, phip0, p_width)
+                               p_width)
 
                wmhd = getwmhd(xc)
                IF (ABS(wmhd - w1) .gt. 1.E-12_dp) THEN
@@ -382,9 +389,9 @@
       eta_factor = eta_factor_save
 
 1000  FORMAT(' Adding helical magnetic field perturbations'/' 10^6 X Del-W',   &
-             '    mres    nres     HelPert     rad  |m*chip+n*phip|',          &
+             '    mres    nres     HelPert     rad  |m*chip+n*nfp*phip|',      &
              '     iota   radial width')
-1001  FORMAT(1p,e12.3,2(i8),3x,1pe10.2,0p,f8.2,f11.2,4x,2(f11.2))
+1001  FORMAT(1p,e12.3,2(i8),3x,1pe10.2,0p,f10.6,1pe16.6,0p,f12.6,f11.2)
 
       END SUBROUTINE
 
@@ -402,16 +409,19 @@
 !>  @param[in]    hs     Radial grid spacing.
 !>  @param[out]   resrad Radial position of the resonance.
 !>  @param[inout] jstart First eligible sample and next search index.
+!>  @param[out] chip0,phip0 Optional flux derivatives at the reported radius.
 !>  @returns True if a resonance is located.
 !-------------------------------------------------------------------------------
-      LOGICAL FUNCTION FindResonance(mres0, nres0, chip, phip, hs, resrad, jstart)
+      LOGICAL FUNCTION FindResonance(mres0, nres0, chip, phip, hs, resrad,      &
+                                     jstart, chip0, phip0)
 
       INTEGER, INTENT(in)    :: mres0, nres0
       REAL(dp), INTENT(in)   :: chip(:), phip(:), hs
       INTEGER, INTENT(inout) :: jstart
       REAL(dp), INTENT(out)  :: resrad
+      REAL(dp), OPTIONAL, INTENT(out) :: chip0, phip0
       INTEGER                :: js, first, jmin
-      REAL(dp)               :: del1, del2, delmin, scale
+      REAL(dp)               :: del1, del2, delmin, scale, fraction
       LOGICAL                :: have_previous
 
       FindResonance = .false.
@@ -437,13 +447,19 @@
          IF (js .ge. first) THEN
             IF (del1 .eq. 0 .and. (.not.have_previous .or. del2 .ne. 0)) THEN
                resrad = hs*(js - 1)
+               IF (PRESENT(chip0)) chip0 = chip(js)
+               IF (PRESENT(phip0)) phip0 = phip(js)
                jstart = js + 1
                FindResonance = .true.
                RETURN
             END IF
             IF (have_previous .and. ((del1 .lt. 0 .and. del2 .gt. 0) .or.    &
                                      (del1 .gt. 0 .and. del2 .lt. 0))) THEN
-               resrad = hs*(js - 2 + ABS(del2)/(ABS(del1) + ABS(del2)))
+!  Interpolate the two flux derivatives with the very same root fraction.
+               fraction = ABS(del2)/(ABS(del1) + ABS(del2))
+               resrad = hs*(js - 2 + fraction)
+               IF (PRESENT(chip0)) chip0 = (1 - fraction)*chip(js-1) + fraction*chip(js)
+               IF (PRESENT(phip0)) phip0 = (1 - fraction)*phip(js-1) + fraction*phip(js)
                jstart = js + 1
                FindResonance = .true.
                RETURN
@@ -462,6 +478,8 @@
       jstart = SIZE(chip)
       IF (first .eq. 3 .and. jmin .gt. 0 .and. delmin .lt. 1.E-3_dp) THEN
          resrad = hs*(jmin - 1)
+         IF (PRESENT(chip0)) chip0 = chip(jmin)
+         IF (PRESENT(phip0)) phip0 = phip(jmin)
          FindResonance = .true.
       END IF
 
@@ -469,7 +487,7 @@
 
       LOGICAL FUNCTION test_find_resonance()
       REAL(dp), PARAMETER :: hs = 0.125_dp, tol = 1.E-14_dp
-      REAL(dp) :: chip(8), phip(8), radius
+      REAL(dp) :: chip(8), phip(8), radius, chip0, phip0
       INTEGER :: cursor
 
       test_find_resonance = .false.
@@ -479,10 +497,13 @@
       chip(3:4) = [0.375_dp, 1.125_dp]
       phip(4) = 2.0_dp
       cursor = 3
-      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
+      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor,chip0,phip0)) RETURN
       IF (ABS(radius - 2.5_dp*hs) .gt. tol .or. cursor .ne. 5) RETURN
-      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
+      IF (ABS(chip0 - 0.75_dp) .gt. tol .or. ABS(phip0 - 1.5_dp) .gt. tol) RETURN
+      IF (ABS(2*chip0 - phip0) .gt. tol) RETURN
+      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor,chip0,phip0)) RETURN
       IF (ABS(radius - (3.0_dp + 1.0_dp/3)*hs) .gt. tol .or. cursor .ne. 6) RETURN
+      IF (ABS(chip0 - 5.0_dp/6) .gt. tol .or. ABS(phip0 - 5.0_dp/3) .gt. tol) RETURN
       IF (FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
 
 !  Report a grid-aligned zero or a contiguous set of zeros once.
@@ -490,8 +511,9 @@
       phip = 1.0_dp
       chip(4:5) = 0.5_dp
       cursor = 3
-      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
+      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor,chip0,phip0)) RETURN
       IF (ABS(radius - 3*hs) .gt. tol .or. cursor .ne. 5) RETURN
+      IF (chip0 .ne. chip(4) .or. phip0 .ne. phip(4)) RETURN
       IF (FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
 
 !  Do not mistake a small residual beyond a crossing for a second root.
@@ -506,8 +528,9 @@
       chip = 0.75_dp
       chip(7) = 0.50025_dp
       cursor = 3
-      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
+      IF (.not.FindResonance(2,-1,chip,phip,hs,radius,cursor,chip0,phip0)) RETURN
       IF (ABS(radius - 6*hs) .gt. tol .or. cursor .ne. 8) RETURN
+      IF (chip0 .ne. chip(7) .or. phip0 .ne. phip(7)) RETURN
       IF (FindResonance(2,-1,chip,phip,hs,radius,cursor)) RETURN
 
       chip = 0
@@ -525,12 +548,10 @@
 !>  @param[in]  nres0     Toroidal mode number for resonace.
 !>  @param[in]  HelPert0  Helical pertubation amplitude.
 !>  @param[in]  HelPert0A Asymmetric Helical pertubation amplitude.
-!>  @param[out] chip0     Poloidal flux derivative at resonance.
-!>  @param[out] phip0     Toroidal flux derivative at resonance.
 !>  @param[out] p_width   With of perturbation.
 !-------------------------------------------------------------------------------
       SUBROUTINE GetResPert(irscale, mres0, nres0, rad, HelPert0, HelPert0A,   &
-     &                      chip0, phip0, p_width)
+     &                      p_width)
       USE fourier, ONLY: f_cos, f_sin, f_sum, f_none
       USE siesta_namelist, ONLY: mpolin, ntorin
       USE island_params, ONLY: fourier_context
@@ -544,8 +565,6 @@
       REAL(dp), INTENT(in)                     :: rad
       REAL(dp), INTENT(in)                     :: HelPert0
       REAL(dp), INTENT(in)                     :: HelPert0A
-      REAL(dp), INTENT(out)                    :: chip0
-      REAL(dp), INTENT(out)                    :: phip0
       REAL(dp), INTENT(out)                    :: p_width
 
 !  Local Variables
@@ -567,12 +586,6 @@
       END IF
 
 !  Compute radial form factor (window-function)
-      js = INT(rad/hs_i) + 1
-      IF (js .lt. 1 .or. js .gt. ns) THEN
-         RETURN
-      END IF
-      chip0 = chipf_i(js)
-      phip0 = phipf_i(js)
       locrad = REAL(irscale - 1, dp)/(irad_scale - 1)
 !  Decay length, ~delta-fcn for irscale=1 to broad (full radius)
       p_width = 0.1_dp + 0.9_dp*locrad

@@ -921,6 +921,32 @@
       END SUBROUTINE
 
 !-------------------------------------------------------------------------------
+!>  @brief Write force components in the same normalization used for fsq.
+!>
+!>  Call collectively. GetFSQ raises the index before the solver restores
+!>  column scaling to gc. Undo that scaling only on the owning rank, keeping
+!>  the common gnorm_i factor in both components. The fsub pointers alias gc.
+      SUBROUTINE write_equilibrium_checkpoint(restart_ext, wout_file, iteration, role, reason, ftol)
+      USE shared_data, ONLY: gc, gc_sup, col_scale
+      USE hessian, ONLY: apply_colscale, gather_array
+      USE nscalingtools, ONLY: startglobrow, endglobrow
+      USE stel_constants, ONLY: one
+      CHARACTER (len=*), INTENT(in) :: restart_ext, wout_file, role, reason
+      INTEGER, INTENT(in) :: iteration
+      REAL(dp), INTENT(in) :: ftol
+      REAL(dp), ALLOCATABLE :: solver_force(:)
+
+      solver_force = gc
+      CALL apply_colscale(gc, one/col_scale, startglobrow, endglobrow)
+      CALL gather_array(gc)
+      CALL gather_array(gc_sup)
+      IF (iam .eq. 0) THEN
+         CALL restart_write(restart_ext, wout_file, iteration, role, reason, ftol)
+      END IF
+      gc(:) = solver_force
+      END SUBROUTINE write_equilibrium_checkpoint
+
+!-------------------------------------------------------------------------------
 !>  @brief Write the restart file.
 !>
 !>  Writes the restart information.

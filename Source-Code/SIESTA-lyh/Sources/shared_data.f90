@@ -111,7 +111,9 @@
 
 !>  |F|^2 for GMRES iterations.
       REAL (dp)                                   :: fsq_gmres
-!>  Linear |F|^2.
+!>  Nonlinear residual of the selected candidate before line search.
+      REAL (dp)                                   :: fsq_trial
+!>  Linear |F|^2 from the separate QMR driver.
       REAL (dp)                                   :: fsq_lin
 !>  FIXME: UNKNOWN
       REAL (dp)                                   :: etak_tol

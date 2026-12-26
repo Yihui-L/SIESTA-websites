@@ -439,13 +439,12 @@
       presih(:,:,nsmin:nsmax) =                                                &
      &   presih(:,:,nsmin:nsmax)*jacobh(:,:,nsmin:nsmax)
 
-!  Initialize internal pressure harmonics (half mesh)
+!  Even a flux-function pressure has sine harmonics in J*p when J is asymmetric.
       CALL fourier_context%tomnsp(presih(:,:,nsmin:nsmax),                     &
                                   jpmnch(:,:,nsmin:nsmax), f_cos)
-      jpmnch(:,:,1) = 0
-      jpmnch(m0,:,1) = jpmnch(m0,:,2)
       IF (lasym) THEN
-         jpmnsh = 0
+         CALL fourier_context%tomnsp(presih(:,:,nsmin:nsmax),                  &
+                                     jpmnsh(:,:,nsmin:nsmax), f_sin)
       END IF
 
       DEALLOCATE(presif, presih, stat=istat)
@@ -454,6 +453,15 @@
 !  Gather jbsupmnX's, jpmn onto all processors. This same as in update_state but
 !  for initial values.
       CALL GatherFields
+
+!  Copy only m=0 to the axis after the first physical half cell is available
+!  on every rank. Its toroidal variation may contain both parities.
+      jpmnch(:,:,1) = 0
+      jpmnch(m0,:,1) = jpmnch(m0,:,2)
+      IF (lasym) THEN
+         jpmnsh(:,:,1) = 0
+         jpmnsh(m0,:,1) = jpmnsh(m0,:,2)
+      END IF
 
       END SUBROUTINE
 
@@ -974,7 +982,7 @@
 !-------------------------------------------------------------------------------
 !>  @brief Routine to compute the contravariant force components.
 !-------------------------------------------------------------------------------
-      SUBROUTINE toupper_forces
+      SUBROUTINE toupper_forces(local_only)
       USE island_params, ONLY: ntheta=>nu_i, nzeta=>nv_i,                      &
                                mpol=>mpol_i, ntor=>ntor_i,                     &
                                fourier_context
@@ -982,6 +990,7 @@
       USE metrics, ONLY: toupper
       USE utilities, ONLY: set_bndy_full_origin
       USE hessian, ONLY: gather_array
+      LOGICAL, OPTIONAL, INTENT(in) :: local_only
 
 !  Local Variables
       REAL(dp), ALLOCATABLE, DIMENSION(:,:,:) :: fsubsijf
@@ -1039,10 +1048,6 @@
          CALL set_bndy_full_origin(fsupsmncf, fsupumnsf, fsupvmnsf, f_con)
       END IF
 
-      CALL gather_array(fsupsmncf)
-      CALL gather_array(fsupumnsf)
-      CALL gather_array(fsupvmnsf)
-
       IF (lasym) THEN
          CALL fourier_context%tomnsp(fsupsijf, fsupsmnsf(:,:,nsmin:nsmax),     &
                                      f_sin)
@@ -1055,12 +1060,22 @@
             CALL set_bndy_full_origin(fsupsmnsf, fsupumncf, fsupvmncf, f_con)
          END IF
 
+      END IF
+      DEALLOCATE(fsupsijf, fsupuijf, fsupvijf, stat=istat)
+
+!  GetFSQ contracts only owned rows and reduces four scalars. A checkpoint
+!  gathers the complete contiguous gc_sup once when a write is needed.
+      IF (PRESENT(local_only)) THEN
+         IF (local_only) RETURN
+      END IF
+      CALL gather_array(fsupsmncf)
+      CALL gather_array(fsupumnsf)
+      CALL gather_array(fsupvmnsf)
+      IF (lasym) THEN
          CALL gather_array(fsupsmnsf)
          CALL gather_array(fsupumncf)
          CALL gather_array(fsupvmncf)
       END IF
-
-      DEALLOCATE(fsupsijf, fsupuijf, fsupvijf, stat=istat)
 
       END SUBROUTINE
 

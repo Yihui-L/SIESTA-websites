@@ -192,7 +192,9 @@
                   'Vessel radial extent exceeds the grid index range')
       nse = NINT(edge_index) + 1
 
-      nsv = nse - ns
+!  Local index 1 is the LCFS. The wall index includes both endpoints,
+!  so nsv-1 is exactly the number of radial intervals outside the LCFS.
+      nsv = nse - ns + 1
       CALL assert(nsv .ge. 2, 'Vessel extension resolves no vacuum surface; increase NSIN')
       s_edge = (nsv - 1)*hs_i + 1
 

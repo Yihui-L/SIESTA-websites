@@ -819,10 +819,10 @@
       USE descriptor_mod, ONLY: DIAGONALDONE, iam
       USE hessian, ONLY: gather_array
       USE perturbation, ONLY: niter_max
-      USE restart_mod, ONLY: restart_write
+      USE restart_mod, ONLY: write_equilibrium_checkpoint
       USE siesta_namelist, ONLY: ftol, wout_file, restart_ext, ladd_pert
       USE utilities, ONLY: test_utilities
-      USE shared_data, ONLY: xc, gc, gc_sup, niter, fsq_total1, lverbose
+      USE shared_data, ONLY: xc, gc, niter, fsq_total1, lverbose
 
       IMPLICIT NONE
 
@@ -856,7 +856,6 @@
       CALL refresh_committed_state
       xc = last_displacement
       CALL gather_array(gc)
-      CALL gather_array(gc_sup)
 
       this%iterations_completed = niter - 1
       this%converged = fsq_total1 .ge. 0 .and. fsq_total1 .le. ftol
@@ -870,9 +869,9 @@
          this%termination_reason = 'solver_stalled'
       END IF
 
+      CALL write_equilibrium_checkpoint(TRIM(restart_ext)//'_final', wout_file, &
+                       this%iterations_completed, 'final', TRIM(this%termination_reason), ftol)
       IF (iam .eq. 0) THEN
-         CALL restart_write(TRIM(restart_ext)//'_final', wout_file, this%iterations_completed, &
-                            'final', TRIM(this%termination_reason), ftol)
          DO i = 6, unit_out, unit_out - 6
             IF (.NOT.lverbose .AND. i.EQ.6) CYCLE
             WRITE (i, '(A,A,A,I0,A,ES16.8,A,ES16.8)') ' SIESTA termination: ', &

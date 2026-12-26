@@ -209,7 +209,8 @@
       END IF
  1020 FORMAT(2(a,1p,e11.3))
 
-      fsq_lin = fsq_total
+!  The best full-step candidate may precede the last GMRES evaluation.
+      fsq_trial = fsq_min
       l_linearize = .FALSE.
 
 !  Select a pressure-admissible trial even when the raw GMRES candidate
@@ -257,8 +258,8 @@
 !      icntl(4) = leftPrec
       icntl(4) = rightPrec 
 !      icntl(4) = dblePrec
-!! ICGS orthogonalization
-      icntl(5) = 3
+! Use the same requested orthogonalization as the PCHELMS solve.
+      icntl(5) = iortho
 ! Initial guess
       icntl(6) = 0
 !      icntl(6) = 1

@@ -174,7 +174,7 @@
       INTEGER                 :: js
 
 !  Start of executable code.
-      CALL toupper_forces
+      CALL toupper_forces(local_only=.TRUE.)
 
       temp(1) = SUM(fsubsmncf(:,:,nsmin:nsmax)**2)
       temp(2) = SUM(fsubumnsf(:,:,nsmin:nsmax)**2)

@@ -17,7 +17,7 @@
       USE shared_data, ONLY: l_update_state, lasym, ste,                       &
                              jsju_ratio_s, jsju_ratio_a 
       USE fourier
-      USE nscalingtools, ONLY: nranks, startglobrow, endglobrow, MPI_ERR
+      USE nscalingtools, ONLY: startglobrow, endglobrow, MPI_ERR
       USE metrics, ONLY: tolowerf, tolowerh
       USE quantities
 
@@ -87,8 +87,8 @@
       REAL (dp)                                               :: beta
       REAL (dp)                                               :: ton
       REAL (dp)                                               :: toff
-      REAL (dp), DIMENSION(6)                                 :: temp(6)
-      REAL (dp)                                               :: tmp
+      REAL (dp), DIMENSION(7)                                 :: temp
+      REAL (dp)                                               :: edge_norm
       INTEGER                                                 :: nsmin
       INTEGER                                                 :: nsmax
       INTEGER                                                 :: nmin
@@ -100,9 +100,6 @@
       REAL (dp), ALLOCATABLE, DIMENSION(:,:,:)                :: bu_filter
       REAL (dp), ALLOCATABLE, DIMENSION(:,:,:)                :: bv_filter
       REAL (dp)                                               :: edge_cur
-#if defined(MPI_OPT)
-      INTEGER, DIMENSION(MPI_STATUS_SIZE)                     :: status
-#endif
 
 !  Start of executable code
       CALL second0(ton)
@@ -210,33 +207,12 @@
 !  Diagnostic output (only compute when state is updated)
       DIAGNO: IF (l_update_state) THEN
 
-!  Compute spectral truncation error measure (Use ksupsijf for temporary
-!  filtered bsubXijh values)
-         IF (nsmax .eq. ns) THEN
-            tmp = SUM(wint(:,:,ns)*(bsubvijh(:,:,ns)*bsubvijh(:,:,ns) +        &
-                                    bsubuijh(:,:,ns)*bsubuijh(:,:,ns)))
-            IF (tmp .ne. zero) THEN
-               tmp = SQRT(edge_cur/tmp)
-            END IF
-#if defined(MPI_OPT)
-            IF (PARSOLVER) THEN
-               CALL MPI_SEND(tmp, 1, MPI_REAL8, 0, 0, SIESTA_COMM, MPI_ERR)
-            END IF
-#endif
-         END IF
-
-         IF (iam .EQ. 0) THEN
-#if defined(MPI_OPT)
-            IF (PARSOLVER) THEN
-               CALL MPI_RECV(tmp, 1, MPI_REAL8, nranks - 1, 0, SIESTA_COMM,    &
-        &                    status, MPI_ERR)
-            END IF
-#endif
-            IF (lverbose) THEN
-               WRITE (*, 1001) tmp
-            END IF
-            WRITE (unit_out, 1001) tmp
-            CALL FLUSH(unit_out)
+!  Only the owner of the outermost surface contributes the edge diagnostic.
+!  Reduce it with the spectral errors, including for a one-rank communicator.
+         temp(7) = zero
+         IF (nmax .eq. ns) THEN
+            edge_norm = SUM(wint(:,:,ns)*(bsubvijh(:,:,ns)**2 + bsubuijh(:,:,ns)**2))
+            IF (edge_norm .gt. zero) temp(7) = SQRT(edge_cur/edge_norm)
          END IF
 
          temp(1) = SUM(wint(:,:,nmin:nmax) *                                   &
@@ -253,10 +229,16 @@
                        (bv_filter + bsubvijh(:,:,nmin:nmax))**2)
 #if defined(MPI_OPT)
          IF (PARSOLVER) THEN
-            CALL MPI_ALLREDUCE(MPI_IN_PLACE, temp, 6, MPI_REAL8, MPI_SUM,      &
+            CALL MPI_ALLREDUCE(MPI_IN_PLACE, temp, SIZE(temp), MPI_REAL8, MPI_SUM, &
                                SIESTA_COMM, MPI_ERR)
          END IF
 #endif
+         IF (iam .EQ. 0) THEN
+            IF (lverbose) WRITE (*, 1001) temp(7)
+            WRITE (unit_out, 1001) temp(7)
+            CALL FLUSH(unit_out)
+         END IF
+         ste(2:4) = zero
          IF (temp(2) .ne. zero) THEN
             ste(2) = SQRT(temp(1)/temp(2))
          END IF
@@ -320,9 +302,10 @@
       REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(in)    :: bsubsijh
       REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(in)    :: bsubuijh
       REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(inout) :: bsubvijh
-      REAL (dp), DIMENSION(:,:,:), INTENT(inout)              :: bs_filter
-      REAL (dp), DIMENSION(:,:,:), INTENT(inout)              :: bu_filter
-      REAL (dp), DIMENSION(:,:,:), INTENT(inout)              :: bv_filter
+!  These buffers are unallocated outside diagnostic updates.
+      REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(inout) :: bs_filter
+      REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(inout) :: bu_filter
+      REAL (dp), ALLOCATABLE, DIMENSION(:,:,:), INTENT(inout) :: bv_filter
       REAL (dp), INTENT(inout)                                :: edge_cur
       REAL (dp), INTENT(out)                                  :: jsju_ratio
       INTEGER, INTENT(in)                                     :: iparity
