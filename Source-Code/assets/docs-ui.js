@@ -17,6 +17,52 @@
   }
   window.addEventListener("hashchange", markSection);
   markSection();
+  const reference = document.querySelector("#parameter-reference");
+  if (reference) {
+    const query = reference.querySelector("#param-query");
+    const count = reference.querySelector("#param-count");
+    const rows = [...reference.querySelectorAll("tr[data-param]")];
+    const groups = [...reference.querySelectorAll("#parameter-tables section")];
+    const normalize = str => str.normalize("NFKC").toLowerCase().trim();
+    function filterRows() {
+      const words = normalize(query.value).split(/\s+/u).filter(Boolean);
+      let matches = 0;
+      for (const row of rows) {
+        const name = normalize(row.dataset.param);
+        const text = normalize(row.textContent + " " + row.closest("section").querySelector("h2").textContent);
+        row.hidden = !words.every(word => text.includes(word) ||
+          name.replaceAll("_", "").includes(word.replaceAll("_", "")));
+        if (!row.hidden) matches++;
+      }
+      for (const group of groups) {
+        group.hidden = !group.querySelector("tr[data-param]:not([hidden])");
+      }
+      count.textContent = matches ? matches + " / " + rows.length + " 个参数" : "没有匹配的参数，请尝试其他关键词。";
+    }
+    function clearQuery() {
+      query.value = "";
+      filterRows();
+    }
+    function revealTarget() {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target && reference.contains(target) && target.closest("[hidden]")) {
+        clearQuery();
+        target.scrollIntoView();
+      }
+    }
+    query.addEventListener("input", filterRows);
+    reference.querySelector("#param-clear").addEventListener("click", () => {
+      clearQuery();
+      query.focus();
+    });
+    reference.querySelector(".param-index").addEventListener("click", event => {
+      if (event.target.closest("a")) clearQuery();
+    });
+    window.addEventListener("hashchange", revealTarget);
+    reference.querySelector(".parameter-filter").hidden = false;
+    filterRows();
+    revealTarget();
+  }
   const form = document.querySelector("#doc-search");
   const items = document.querySelector("#doc-search-items");
   const status = document.querySelector("#doc-search-status");
@@ -31,7 +77,8 @@
     if (!terms.length) {status.textContent = "输入关键词查找手册、参数和算例。"; return;}
     const matches = corpus.map(entry => {
       const title = clean(entry.title), text = clean(entry.text + " " + entry.section);
-      return {entry, score: terms.every(term => title.includes(term) || text.includes(term))
+      const exact = title.split(" · ")[0] === clean(query);
+      return {entry, score: exact ? 1000 : terms.every(term => title.includes(term) || text.includes(term))
         ? terms.reduce((n, term) => n + (title.includes(term) ? 3 : 1), 0) : 0};
     }).filter(match => match.score).sort((a,b) => b.score-a.score);
     status.textContent = matches.length ? "匹配 " + matches.length + " 条" + (matches.length > 40 ? "（显示前 40 条）" : "") : "没有匹配结果。";

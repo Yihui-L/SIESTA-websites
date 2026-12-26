@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>输入参数表 · SIESTA 手册</title><meta name="description" content="逐项查看 &amp;SIESTA_INFO 的参数类型、默认值、取值范围和相互约束，按参数名或用途筛选。">
+<link rel="canonical" href="https://yihui-l.github.io/SIESTA-websites/Source-Code/parameters.html"><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/docs-ui.js"></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a><aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录"><div class="side-head"><a class="side-brand" href="../"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><g transform="rotate(-20 24 24)"><path d="M3.5 25c0-7 7-15 18-17 12-2 22 4 23 13 1 9-10 17-23 17C11 38 4 33 3.5 25Z"/><path d="M10 25c0-6 5-11 13-12 9-2 16 2 16 9 0 7-7 11-16 12-7 0-13-3-13-9Z"/><path d="M17 25c-1-4 3-7 7-8 5-1 10 1 10 5 0 4-5 7-10 7-4 0-7-1-7-4Z"/><circle cx="25" cy="23" r="1.4" fill="currentColor"/></g></svg><span>SIESTA <small>三维 MHD 平衡手册</small></span></a><form class="side-search" role="search" action="search.html" method="get"><input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required></form></div><nav class="side-toc" aria-label="全站目录"><section><h2><a href="./">使用手册</a></h2><ul><li><a href="geometry.html">坐标网格与边界</a></li><li><a href="physics.html">静态平衡与能量变分</a></li><li><a href="iteration.html">理想迭代与人工电阻</a></li><li><a href="io.html">输入、检查点与输出</a></li><li><a href="parameters.html" aria-current="page">输入参数表</a></li><li><a href="run.html">编译与运行</a></li></ul></section><section><h2><a href="changes.html">SIESTA-lyh 改动记录</a></h2><ul><li><a href="changes.html#evolution">平衡演化与预条件器</a></li><li><a href="mesh-changes.html">网格与坐标变换</a></li><li><a href="io-changes.html">输入、重启与输出</a></li><li><a href="parallel.html">CPU 与混合并行</a></li><li><a href="tests.html">测试与诊断工具</a></li><li><a href="verification.html">验证范围</a></li></ul></section><section><h2><a href="../SIESTA-lyh-example/">算例</a></h2><ul><li><a href="../SIESTA-lyh-example/">W7-X EIM 四组对照</a></li><li><a href="../SIESTA-lyh-example/beta008-fixed.html">W7-X 0.8% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta008-free.html">W7-X 0.8% β · 自由边界</a></li><li><a href="../SIESTA-lyh-example/beta5-fixed.html">W7-X 约 5% β · 固定边界</a></li><li><a href="../SIESTA-lyh-example/beta5-free.html">W7-X 约 5% β · 自由边界</a></li></ul></section></nav></aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+<nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a><span aria-hidden="true">›</span><a href="./">使用手册</a><span aria-hidden="true">›</span><span aria-current="page">输入参数表</span></nav>
+<main class="document" id="main"><h1>输入参数表</h1>
+<p><code>siesta.jcf</code> 的 <code>&amp;SIESTA_INFO</code> 组共接受 46 个参数。下表列出每次读入前的默认值。点击参数名可定位到该行，点击“源码”可查看对应的 Fortran 实现。</p>
+<p class="section-note">逻辑值用 <code>T</code> 或 <code>F</code>，实数为双精度，字符串最长 256 个字符。<code>''</code> 表示空字符串，数组默认值适用于全部元素。<a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L298-L315">参数声明</a> · <a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L346-L458">默认值与检查</a></p>
+<div class="parameter-content" id="parameter-reference">
+<div class="toolbar parameter-filter" hidden>
+<label for="param-query">筛选参数</label>
+<input id="param-query" type="search" placeholder="参数名或关键词，如电阻、NSIN" aria-controls="parameter-tables" autocomplete="off">
+<button type="button" id="param-clear">清除</button>
+<output id="param-count" for="param-query" aria-live="polite"></output>
+</div>
+<nav class="param-index" aria-label="参数分类"><a href="#files">初态与检查点</a>
+<a href="#boundary">边界与几何</a>
+<a href="#grid">径向网格与 Fourier 模式</a>
+<a href="#solver">力平衡迭代与并行</a>
+<a href="#resistivity">人工电阻与螺旋扰动</a>
+<a href="#diagnostics">诊断输出与采样</a>
+<a href="#legacy">兼容与测试字段</a></nav>
+<div id="parameter-tables">
+<section id="files"><h2>初态与检查点</h2>
+<div class="table-wrap"><table aria-label="初态与检查点参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="wout_file" data-param="WOUT_FILE">
+<th scope="row"><a href="#wout_file"><code>WOUT_FILE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/perturbation.f90#L96-L115" aria-label="查看 WOUT_FILE 的源码">源码</a></th>
+<td>字符串</td><td><code>''</code></td>
+<td>必填。新算读取 VMEC 平衡。可带路径，文件名用 <code>wout_&lt;名称&gt;.nc</code> 或 <code>WOUT_&lt;名称&gt;.nc</code>，名称非空。重启也先校验名称来命名日志，随后从检查点恢复原文件名，无需再次读取 WOUT。</td></tr>
+<tr id="lrestart" data-param="LRESTART">
+<th scope="row"><a href="#lrestart"><code>LRESTART</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta.f90#L67-L86" aria-label="查看 LRESTART 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td><code>F</code> 从 VMEC 建立初态。<code>T</code> 从 SIESTA 平衡检查点恢复网格与场量，重新计外迭代步数。自由边界重启跳过外场和壁面文件读取及 PCHELMS 初始化。</td></tr>
+<tr id="restart_ext" data-param="RESTART_EXT">
+<th scope="row"><a href="#restart_ext"><code>RESTART_EXT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/restart_mod.f90#L1019-L1043" aria-label="查看 RESTART_EXT 的源码">源码</a></th>
+<td>字符串</td><td><code>''</code></td>
+<td>输出标签。填 <code>case</code> 会写普通检查点 <code>siesta_case.nc</code> 和终态 <code>siesta_case_final.nc</code>。自由边界新算还会写初始化诊断 <code>siesta_case_free.nc</code>。建议每次使用不同标签，避免覆盖。</td></tr>
+<tr id="restart_input_ext" data-param="RESTART_INPUT_EXT">
+<th scope="row"><a href="#restart_input_ext"><code>RESTART_INPUT_EXT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L637-L653" aria-label="查看 RESTART_INPUT_EXT 的源码">源码</a></th>
+<td>字符串</td><td><code>''</code></td>
+<td>仅 <code>LRESTART=T</code> 时可填。留空沿用 <code>RESTART_EXT</code>。若读 <code>siesta_a_final.nc</code>，填 <code>a_final</code>，并把输出标签另设为 <code>b</code>，避免两个新输出与输入文件重名。</td></tr>
+<tr id="l_force_restart" data-param="L_FORCE_RESTART">
+<th scope="row"><a href="#l_force_restart"><code>L_FORCE_RESTART</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90#L805-L821" aria-label="查看 L_FORCE_RESTART 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td><code>F</code> 在当前理想态的 F² 创新低时更新普通检查点。<code>T</code> 每轮都用当前理想态覆盖同一文件，写出时刻早于本轮常规电阻更新。两种设置均另写 <code>_final.nc</code>。</td></tr>
+</tbody></table></div>
+</section>
+<section id="boundary"><h2>边界与几何</h2>
+<div class="table-wrap"><table aria-label="边界与几何参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="l_vessel" data-param="L_VESSEL">
+<th scope="row"><a href="#l_vessel"><code>L_VESSEL</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L569-L601" aria-label="查看 L_VESSEL 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td><code>F</code> 为固定边界，以 VMEC 的初始 LCFS 为外边界。<code>T</code> 为自由边界，新算需 <code>NSIN_EXT&gt;0</code> 和下列两个文件，计算外壁固定。重启时需与检查点的边界类型一致。</td></tr>
+<tr id="vessel_file" data-param="VESSEL_FILE">
+<th scope="row"><a href="#vessel_file"><code>VESSEL_FILE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/grid_extension.f90#L596-L672" aria-label="查看 VESSEL_FILE 的源码">源码</a></th>
+<td>字符串</td><td><code>''</code></td>
+<td>自由边界新算必填。外壁形状的 Fourier 系数文本，每行依次为 <code>n m R_cos Z_sin</code>，后两列为长度（m），<code>m≥0</code>。跳过空行与 ! 注释行，内部按 <code>(m,−n)</code> 存储。当前读入器只读这一对几何谱。</td></tr>
+<tr id="mgrid_file" data-param="MGRID_FILE">
+<th scope="row"><a href="#mgrid_file"><code>MGRID_FILE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L569-L575" aria-label="查看 MGRID_FILE 的源码">源码</a></th>
+<td>字符串</td><td><code>''</code></td>
+<td>自由边界新算必填。BMW 需要各线圈组的矢势网格 <code>ar_###</code>、<code>ap_###</code>、<code>az_###</code>，用 WOUT 中的 <code>extcur</code> 加权。只有磁场分量的 mgrid 文件无法提供所需矢势。</td></tr>
+<tr id="lasym" data-param="LASYM">
+<th scope="row"><a href="#lasym"><code>LASYM</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/metrics.f90#L132-L165" aria-label="查看 LASYM 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td><code>F</code> 采用仿星器对称性，<code>T</code> 加入互补奇偶谱，位移谱分量由 3 个增至 6 个。非对称平衡应保留相应谱。此开关还限制 <code>HELPHASE</code> 的取值。</td></tr>
+<tr id="l_lambda" data-param="L_LAMBDA">
+<th scope="row"><a href="#l_lambda"><code>L_LAMBDA</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/quantities.f90#L401-L425" aria-label="查看 L_LAMBDA 的源码">源码</a></th>
+<td>逻辑</td><td><code>T</code></td>
+<td>从 VMEC 新建固定边界时，<code>T</code> 在 SIESTA 半网格上重新求解直场线角修正量 λ，<code>F</code> 沿用映射值。自由边界和检查点重启跳过此求解。</td></tr>
+</tbody></table></div>
+</section>
+<section id="grid"><h2>径向网格与 Fourier 模式</h2>
+<div class="table-wrap"><table aria-label="径向网格与 Fourier 模式参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="nsin" data-param="NSIN">
+<th scope="row"><a href="#nsin"><code>NSIN</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L414-L425" aria-label="查看 NSIN 的源码">源码</a></th>
+<td>整数</td><td><code>101</code></td>
+<td>至少 3。等离子体内的径向全网格点数，含磁轴和初始 LCFS。ρ = √s，间距为 1/(NSIN − 1)。固定边界重启允许径向重采样，自由边界重启应与保存的 <code>plasma_nrad</code> 相同。</td></tr>
+<tr id="nsin_ext" data-param="NSIN_EXT">
+<th scope="row"><a href="#nsin_ext"><code>NSIN_EXT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/grid_extension.f90#L191-L210" aria-label="查看 NSIN_EXT 的源码">源码</a></th>
+<td>整数</td><td><code>0</code></td>
+<td>自由边界新算要求正值。实际增加点数取此上限和体积映射所得外侧区间数的较小值。若上限先截断，最外计算面位于给定壁面以内。重启沿用保存的总点数。</td></tr>
+<tr id="mpolin" data-param="MPOLIN">
+<th scope="row"><a href="#mpolin"><code>MPOLIN</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/metrics.f90#L130-L167" aria-label="查看 MPOLIN 的源码">源码</a></th>
+<td>整数</td><td><code>12</code></td>
+<td>至少 1。保留的最大极向模号 m，含零模，共 <code>MPOLIN+1</code> 个非负模号。超过此上限的螺旋种子会被跳过。</td></tr>
+<tr id="nfpin" data-param="NFPIN">
+<th scope="row"><a href="#nfpin"><code>NFPIN</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/vmec_info.f90#L291-L302" aria-label="查看 NFPIN 的源码">源码</a></th>
+<td>整数</td><td><code>0</code></td>
+<td>场周期数。小于 1 时继承 WOUT 或检查点的 NFP。新算显式正值必须整除 VMEC 的 NFP。重启按全环模号 n × NFP 匹配，目标谱中缺少的数据补零。</td></tr>
+<tr id="ntorin" data-param="NTORIN">
+<th scope="row"><a href="#ntorin"><code>NTORIN</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L414-L419" aria-label="查看 NTORIN 的源码">源码</a></th>
+<td>整数</td><td><code>3</code></td>
+<td>允许 0 至 50。正环向模槽数，含负模和零模共 <code>2×NTORIN+1</code> 个槽。取 0 只保留环向零模。稀疏模式下它限制槽数，实际最高模号由 <code>NTOR_MODES</code> 决定。</td></tr>
+<tr id="ntor_type" data-param="NTOR_TYPE">
+<th scope="row"><a href="#ntor_type"><code>NTOR_TYPE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L441-L452" aria-label="查看 NTOR_TYPE 的源码">源码</a></th>
+<td>字符串</td><td><code>'dense'</code></td>
+<td>仅接受小写 <code>'dense'</code> 或 <code>'sparse'</code>。前者自动生成 −NTORIN 至 NTORIN 的连续模号并覆盖输入数组，后者按下列数组选模。</td></tr>
+<tr id="ntor_modes" data-param="NTOR_MODES">
+<th scope="row"><a href="#ntor_modes"><code>NTOR_MODES</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L462-L474" aria-label="查看 NTOR_MODES 的源码">源码</a></th>
+<td>整数数组<br> (−50:50)</td><td><code>0</code></td>
+<td>稀疏模式使用 <code>−NTORIN:NTORIN</code>。零槽为 0，正槽为互异正整数，负槽逐一取反。第 i 槽对应全环模号 <code>NTOR_MODES(i)×NFP</code>。角网格开销也受最高实际模号影响。</td></tr>
+</tbody></table></div>
+</section>
+<section id="solver"><h2>力平衡迭代与并行</h2>
+<div class="table-wrap"><table aria-label="力平衡迭代与并行参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="niter" data-param="NITER">
+<th scope="row"><a href="#niter"><code>NITER</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90#L109-L160" aria-label="查看 NITER 的源码">源码</a></th>
+<td>整数</td><td><code>10</code></td>
+<td>至少 1。整个外迭代的步数上限，包含第 1 次状态评估及后续预条件阶段。只检查初始化时设为 1，并关闭 <code>LADD_PERT</code> 和 <code>LRESISTIVE</code>，避免磁场更新。</td></tr>
+<tr id="ftol" data-param="FTOL">
+<th scope="row"><a href="#ftol"><code>FTOL</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L853-L875" aria-label="查看 FTOL 的源码">源码</a></th>
+<td>实数</td><td><code>1.E-20</code></td>
+<td>有限、非负。收敛判据为终态归一化平方力残差 0 ≤ F² ≤ FTOL。核对最终检查点的 <code>fsq</code> 和 <code>converged</code>。主 GMRES 也使用此容差。PCHELMS 的安培方程另有验收标准。</td></tr>
+<tr id="nprecon" data-param="NPRECON">
+<th scope="row"><a href="#nprecon"><code>NPRECON</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90#L113-L126" aria-label="查看 NPRECON 的源码">源码</a></th>
+<td>整数</td><td><code>0</code></td>
+<td>新算取 0 从对角预条件开始，非零从块预条件开始，通常用 0 或 1。随后程序把它用作内部计数。读检查点时由 <code>restart_read</code> 改写为 2。</td></tr>
+<tr id="levmarq_param" data-param="LEVMARQ_PARAM">
+<th scope="row"><a href="#levmarq_param"><code>LEVMARQ_PARAM</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90#L485-L542" aria-label="查看 LEVMARQ_PARAM 的源码">源码</a></th>
+<td>实数</td><td><code>1.E-3</code></td>
+<td>Levenberg–Marquardt 数值阻尼初值，建议非负。程序随力残差调整阻尼，连续 3 次未下降时可把基准放大 3 倍，放大上限为 1.E9。</td></tr>
+<tr id="mupar" data-param="MUPAR">
+<th scope="row"><a href="#mupar"><code>MUPAR</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_force.f90#L558-L599" aria-label="查看 MUPAR 的源码">源码</a></th>
+<td>实数</td><td><code>0.0</code></td>
+<td>构造 Hessian 时对沿磁场方向位移施加的数值阻尼系数，使用绝对值。0 关闭该阻尼。人工电阻扩散的强度另由 <code>ETA_FACTOR</code> 控制。</td></tr>
+<tr id="lcolscale" data-param="LCOLSCALE">
+<th scope="row"><a href="#lcolscale"><code>LCOLSCALE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/hessian.f90#L406-L427" aria-label="查看 LCOLSCALE 的源码">源码</a></th>
+<td>逻辑</td><td><code>T</code></td>
+<td>启用 Hessian 列缩放以改善线性系统的数值尺度，并影响 GMRES 求解路径。PCHELMS 暂时关闭该缩放。最终收敛判断仍用未作列缩放的 F²。</td></tr>
+<tr id="ngmres_type" data-param="NGMRES_TYPE">
+<th scope="row"><a href="#ngmres_type"><code>NGMRES_TYPE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/CMakeLists.txt#L104-L124" aria-label="查看 NGMRES_TYPE 的源码">源码</a></th>
+<td>整数</td><td><code>2</code></td>
+<td>主 GMRES 的候选解选择方式。1 沿用旧策略，2 额外检查非线性残差的改善是否停滞。读入后限制到 [1, 2]。PCHELMS 单独使用 1。</td></tr>
+<tr id="iortho" data-param="IORTHO">
+<th scope="row"><a href="#iortho"><code>IORTHO</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/shared_data.f90#L75-L81" aria-label="查看 IORTHO 的源码">源码</a></th>
+<td>整数</td><td><code>3</code></td>
+<td>主求解器和 PCHELMS 的 GMRES 正交化方式。0 为修改 Gram–Schmidt，1 为其迭代版，2 为经典 Gram–Schmidt，3 为其迭代版。读入后限制到 [0, 3]。</td></tr>
+<tr id="omp_threads" data-param="OMP_THREADS">
+<th scope="row"><a href="#omp_threads"><code>OMP_THREADS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L261-L326" aria-label="查看 OMP_THREADS 的源码">源码</a></th>
+<td>整数</td><td><code>0</code></td>
+<td>非负。正值指定每个 MPI 进程请求的 OpenMP 线程数。0 优先采用 <code>OMP_NUM_THREADS</code>，未设置时参考 <code>SIESTA_CPU_THREADS</code> 或自动分配，后一分支上限为 4。实际值受编译选项、可用 CPU、配额和 MPI 线程支持限制。</td></tr>
+</tbody></table></div>
+</section>
+<section id="resistivity"><h2>人工电阻与螺旋扰动</h2>
+<div class="table-wrap"><table aria-label="人工电阻与螺旋扰动参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="lresistive" data-param="LRESISTIVE">
+<th scope="row"><a href="#lresistive"><code>LRESISTIVE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/evolution.f90#L813-L823" aria-label="查看 LRESISTIVE 的源码">源码</a></th>
+<td>逻辑</td><td><code>T</code></td>
+<td>允许常规电阻扩散。每轮还要满足内部 <code>NPRECON≥1</code>、F² &gt; max(10⁻¹⁶, FTOL) 且 <code>ETA_FACTOR&gt;0</code>。程序逐轮判断，没有单独指定电阻持续步数的字段。</td></tr>
+<tr id="eta_factor" data-param="ETA_FACTOR">
+<th scope="row"><a href="#eta_factor"><code>ETA_FACTOR</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/add_resistivity.f90#L18-L115" aria-label="查看 ETA_FACTOR 的源码">源码</a></th>
+<td>实数</td><td><code>1.E-2</code></td>
+<td>有限、非负。人工扩散的初始倍率，按径向步长平方与空间窗口缩放。这里使用程序归一化量，不能直接填入以 Ω·m 表示的电阻率。每批分 10 个子步，失败时回退并减半重试，最多试算 8 次。后续倍率自适应，0 跳过常规扩散。</td></tr>
+<tr id="ladd_pert" data-param="LADD_PERT">
+<th scope="row"><a href="#ladd_pert"><code>LADD_PERT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/perturbation.f90#L223-L250" aria-label="查看 LADD_PERT 的源码">源码</a></th>
+<td>逻辑</td><td><code>T</code></td>
+<td>首次满足门限时尝试一次共振种子。初始阶段要求 F² &lt; 100 × max(FTOL, 10⁻¹⁰)，后续块预条件阶段要求 F² &lt; 10⁻⁸。该过程临时设置电阻开关和倍率，独立于常规扩散。<code>NTORIN=0</code> 或 <code>HELPERT</code> 全零时不施加种子。纯理想运行应同时关闭此项与 <code>LRESISTIVE</code>。</td></tr>
+<tr id="mres" data-param="MRES">
+<th scope="row"><a href="#mres"><code>MRES</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/perturbation.f90#L280-L312" aria-label="查看 MRES 的源码">源码</a></th>
+<td>整数数组<br> (1:20)</td><td><code>0</code></td>
+<td>第 i 个种子的极向模号取 <code>|MRES(i)|</code>。零值不定义共振，超过 <code>MPOLIN</code> 会跳过。程序扫描保留的非零环向模 n，在磁通导数满足 mχ′ + n NFP Φ′ = 0 处寻找共振面。此处 n 是场周期内的模号。</td></tr>
+<tr id="helpert" data-param="HELPERT">
+<th scope="row"><a href="#helpert"><code>HELPERT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/perturbation.f90#L280-L302" aria-label="查看 HELPERT 的源码">源码</a></th>
+<td>实数数组<br> (1:20)</td><td><code>0.0</code></td>
+<td>与 <code>MRES(i)</code> 同下标的归一化螺旋电场种子强度。0 跳过该项，非零取绝对值。它不能直接指定磁岛宽度，反向扰动通过相位设置。</td></tr>
+<tr id="helphase" data-param="HELPHASE">
+<th scope="row"><a href="#helphase"><code>HELPHASE</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L454-L458" aria-label="查看 HELPHASE 的源码">源码</a></th>
+<td>实数数组<br> (1:20)</td><td><code>0.0</code></td>
+<td>种子相位，单位为度。<code>LASYM=F</code> 时全部 20 项只能为 0 或 180，即使某项未启用也会检查。<code>LASYM=T</code> 时按相位分解到正弦与余弦分量。</td></tr>
+</tbody></table></div>
+</section>
+<section id="diagnostics"><h2>诊断输出与采样</h2>
+<p>新算时，<code>NPHIS</code> 和 <code>NVS</code> 均为正才启用这组网格输出。启用后 <code>NRS</code>、<code>NZS</code>、<code>NSS</code>、<code>NUS</code>、<code>NVS</code> 均须至少为 2。若 <code>NPHIS≤0</code>、<code>NVS≤0</code> 或从检查点重启，则跳过这组输出，NetCDF 检查点仍按自身规则写出。</p>
+<div class="table-wrap"><table aria-label="诊断输出与采样参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="l_output_alliter" data-param="L_OUTPUT_ALLITER">
+<th scope="row"><a href="#l_output_alliter"><code>L_OUTPUT_ALLITER</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_run.f90#L431-L445" aria-label="查看 L_OUTPUT_ALLITER 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td><code>F</code> 在运行结束时输出诊断，<code>T</code> 在各轮输出。即使关闭追踪和 SILO，启用诊断网格时也会写柱坐标和计算坐标中的二维压强数据。普通 NetCDF 检查点由 <code>L_FORCE_RESTART</code> 控制。</td></tr>
+<tr id="nphis" data-param="NPHIS">
+<th scope="row"><a href="#nphis"><code>NPHIS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L181-L190" aria-label="查看 NPHIS 的源码">源码</a></th>
+<td>整数</td><td><code>2</code></td>
+<td>每个 WOUT 场周期的压强截面数，包括起始平面，不重复周期末端。正值最多取 10。设为 0 可关闭本组网格输出。</td></tr>
+<tr id="nrs" data-param="NRS">
+<th scope="row"><a href="#nrs"><code>NRS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L197-L206" aria-label="查看 NRS 的源码">源码</a></th>
+<td>整数</td><td><code>200</code></td>
+<td>柱坐标截面沿大半径 R 的采样点数，含两端。只改变后处理插值网格，不改变求解的径向分辨率。</td></tr>
+<tr id="nzs" data-param="NZS">
+<th scope="row"><a href="#nzs"><code>NZS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L197-L206" aria-label="查看 NZS 的源码">源码</a></th>
+<td>整数</td><td><code>200</code></td>
+<td>柱坐标截面沿垂直方向 Z 的采样点数，含两端。与 <code>NRS</code> 一起确定 R–Z 网格。</td></tr>
+<tr id="nss" data-param="NSS">
+<th scope="row"><a href="#nss"><code>NSS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L374-L389" aria-label="查看 NSS 的源码">源码</a></th>
+<td>整数</td><td><code>100</code></td>
+<td>计算坐标的径向输出点数，归一化区间为 [0, 1]。压强的计算坐标截面与追踪数据跳过轴点，保留 <code>NSS−1</code> 个径向点。</td></tr>
+<tr id="nus" data-param="NUS">
+<th scope="row"><a href="#nus"><code>NUS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L374-L388" aria-label="查看 NUS 的源码">源码</a></th>
+<td>整数</td><td><code>150</code></td>
+<td>计算坐标的极向输出点数，覆盖 0 至 2π，含两端。追踪数据去除重复端点后保留 <code>NUS−1</code> 点。</td></tr>
+<tr id="nvs" data-param="NVS">
+<th scope="row"><a href="#nvs"><code>NVS</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L374-L388" aria-label="查看 NVS 的源码">源码</a></th>
+<td>整数</td><td><code>150</code></td>
+<td>全环环向输出点数，覆盖 0 至 2π，含两端。追踪数据保留 <code>NVS−1</code> 点。取 0 关闭本组网格输出，取 1 且 <code>NPHIS&gt;0</code> 时新算会被拒绝。</td></tr>
+<tr id="l_tracing" data-param="L_TRACING">
+<th scope="row"><a href="#l_tracing"><code>L_TRACING</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L545-L554" aria-label="查看 L_TRACING 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td>写出 <code>&lt;标签&gt;-bfield_tracing-####.dat</code>，提供磁场线积分所需的位置和磁场分量。文件头依次为 <code>NVS−1</code>、<code>NSS−1</code>、<code>NUS−1</code>。追踪步长和圈数由后处理程序设置。</td></tr>
+<tr id="l_silo_output" data-param="L_SILO_OUTPUT">
+<th scope="row"><a href="#l_silo_output"><code>L_SILO_OUTPUT</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L555-L568" aria-label="查看 L_SILO_OUTPUT 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td>请求写出独立的 SILO 可视化数据。只有编译时启用 <code>SILO_AVAIL</code> 的构建能写出此格式。常规 NetCDF 输出不依赖该选项。</td></tr>
+<tr id="l_silo3d" data-param="L_SILO3D">
+<th scope="row"><a href="#l_silo3d"><code>L_SILO3D</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/dumping_mod.f90#L559-L574" aria-label="查看 L_SILO3D 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td>在支持 SILO 的构建中配合 <code>L_SILO_OUTPUT=T</code> 使用。<code>T</code> 额外写三维数据，<code>F</code> 只写二维 SILO 数据。</td></tr>
+</tbody></table></div>
+</section>
+<section id="legacy"><h2>兼容与测试字段</h2>
+<p>以下字段仍能由 Namelist 读写。当前维护版的 <code>xsiesta</code> 没有用它们控制求解或输出的执行分支，通常可以省略。</p>
+<div class="table-wrap"><table aria-label="兼容与测试字段参数">
+<thead><tr><th scope="col">参数名</th><th scope="col">类型</th><th scope="col">默认值</th><th scope="col">作用与生效条件</th></tr></thead>
+<tbody>
+<tr id="l_vmec_uniform" data-param="L_VMEC_UNIFORM">
+<th scope="row"><a href="#l_vmec_uniform"><code>L_VMEC_UNIFORM</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L222-L232" aria-label="查看 L_VMEC_UNIFORM 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td>旧版网格选项。当前不切换 VMEC 网格的均匀性。求解径向分辨率由 <code>NSIN</code> 及自由边界的 <code>NSIN_EXT</code> 决定。</td></tr>
+<tr id="lrecon" data-param="LRECON">
+<th scope="row"><a href="#lrecon"><code>LRECON</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta_namelist.f90#L31-L36" aria-label="查看 LRECON 的源码">源码</a></th>
+<td>逻辑</td><td><code>F</code></td>
+<td>已弃用的重建输出开关。设置为 <code>T</code> 不会给当前检查点增加额外的重建字段。</td></tr>
+<tr id="hesspass_test" data-param="HESSPASS_TEST">
+<th scope="row"><a href="#hesspass_test"><code>HESSPASS_TEST</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/shared_data.f90#L82-L89" aria-label="查看 HESSPASS_TEST 的源码">源码</a></th>
+<td>整数</td><td><code>-1</code></td>
+<td>预留的 Hessian 测试控制值。改变它不会触发矩阵转储或切换预条件阶段。</td></tr>
+<tr id="mupar_test" data-param="MUPAR_TEST">
+<th scope="row"><a href="#mupar_test"><code>MUPAR_TEST</code></a> <a class="source-ref" href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/shared_data.f90#L82-L89" aria-label="查看 MUPAR_TEST 的源码">源码</a></th>
+<td>实数</td><td><code>0.0</code></td>
+<td>预留的平行阻尼测试值。实际运行使用 <code>MUPAR</code>，修改此项不会覆盖它。</td></tr>
+</tbody></table></div>
+</section>
+</div></div>
+<h2 id="examples">填写示例</h2>
+<p>不带参数运行 <code>xsiesta</code> 时读取 <code>siesta.jcf</code>。运行 <code>xsiesta w7x</code> 时读取 <code>siesta_w7x.jcf</code>。程序为第一个位置参数补齐前缀和后缀，默认文件请直接无参运行。<a href="https://github.com/Yihui-L/SIESTA-websites/blob/main/Source-Code/SIESTA-lyh/Sources/siesta.f90#L42-L75">文件名规则</a></p>
+<h3 id="init-only">只检查固定边界初始化</h3>
+<p>将示例文件名替换为已有的 VMEC 平衡。关闭螺旋种子和常规扩散，设置一步预算，并跳过网格诊断输出。程序仍会写检查点。</p>
+<pre><code class="language-fortran">&amp;SIESTA_INFO
+  WOUT_FILE   = 'wout_case.nc'
+  RESTART_EXT = 'case_init'
+  L_VESSEL    = F
+  LADD_PERT   = F
+  LRESISTIVE  = F
+  NITER       = 1
+  NPHIS       = 0
+/</code></pre>
+<h3 id="sparse-example">选取稀疏环向模</h3>
+<p>把下面三行放入同一个 <code>&amp;SIESTA_INFO</code> 组。正模号为 1 和 4。若实际场周期数为 5，对应的全环正模号为 5 和 20。</p>
+<pre><code class="language-fortran">NTOR_TYPE = 'sparse'
+NTORIN = 2
+NTOR_MODES(-2:2) = -4, -1, 0, 1, 4</code></pre>
+<p class="related"><a href="io.html#inputs">按边界模式准备文件</a> · <a href="io.html#resume">从末态重启</a> · <a href="run.html#threads">线程分配</a> · <a href="../SIESTA-lyh-example/W7X/beta008-fixed/siesta.jcf">W7-X 固定边界 .jcf</a> · <a href="../SIESTA-lyh-example/W7X/beta008-free/siesta.jcf">W7-X 自由边界 .jcf</a></p>
+</main><footer class="doc-footer"><a href="../">SIESTA 三维 MHD 平衡手册</a><a href="#top">返回页首</a></footer></div></div></body></html>
