@@ -30,7 +30,7 @@
     const corpus = window.SIESTA_SEARCH_INDEX || [];
     if (!terms.length) {status.textContent = "输入关键词查找手册、参数和算例。"; return;}
     const matches = corpus.map(entry => {
-      const title = clean(entry.title), text = clean(entry.text);
+      const title = clean(entry.title), text = clean(entry.text + " " + entry.section);
       return {entry, score: terms.every(term => title.includes(term) || text.includes(term))
         ? terms.reduce((n, term) => n + (title.includes(term) ? 3 : 1), 0) : 0};
     }).filter(match => match.score).sort((a,b) => b.score-a.score);
@@ -43,6 +43,12 @@
       const offset = value.indexOf(terms[0]);
       const start = offset > 32 ? offset - 32 : 0;
       desc.textContent = (start ? "…" : "") + entry.text.slice(start, start + 130) + (entry.text.length > start + 130 ? "…" : "");
+      if (entry.section && entry.section !== entry.title) {
+        const section = document.createElement("span");
+        section.className = "search-section";
+        section.textContent = entry.section;
+        row.append(section);
+      }
       row.append(link, desc); items.append(row);
     }
   }
