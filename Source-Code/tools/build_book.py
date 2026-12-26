@@ -15,6 +15,7 @@ knowledge = source + 'index.html'
 record = source + 'changes.html'
 case_index = cases + 'index.html'
 search = source + 'search.html'
+parameters = source + 'parameters.html'
 site_name = 'SIESTA 三维 MHD 平衡手册'
 
 groups = [
@@ -23,6 +24,7 @@ groups = [
         ('静态平衡与能量变分', source+'physics.html'),
         ('理想迭代与人工电阻', source+'iteration.html'),
         ('输入、检查点与输出', source+'io.html'),
+        ('输入参数表', parameters),
         ('编译与运行', source+'run.html'),
     ]),
     ('SIESTA-lyh 改动记录', record, [
@@ -50,6 +52,7 @@ descriptions = {
     source+'physics.html': '从静态 MHD 力平衡和能量的一阶变分，得到理想位移所对应的力。',
     source+'iteration.html': '沿一轮求解追踪线性位移、非线性力残差与步长选择，再看人工电阻如何改变磁拓扑。',
     source+'io.html': '按运行模式准备 namelist、VMEC 平衡和外部磁场，辨认检查点、日志和剖面的写出条件。',
+    parameters: '逐项查看 &SIESTA_INFO 的参数类型、默认值、取值范围和相互约束，按参数名或用途筛选。',
     source+'run.html': '编译 Fortran 求解器，选择 MPI 进程与 OpenMP 线程，核查启动命令。',
 }
 legacy = {'physics':'physics.html#physics','physics-title':'physics.html#physics-title','ipo':'io.html#ipo','run':'run.html#run','changes':'changes.html#changes','evolution':'changes.html#evolution','mesh':'mesh-changes.html#mesh','io-changes':'io-changes.html#io-changes','parallel':'parallel.html#parallel','tests':'tests.html#tests','verification':'verification.html#verification'}
@@ -102,6 +105,42 @@ for page in titles:
     if not match:
         raise ValueError(f"Missing chapter body in {page}")
     contents[page] = match.group(1).strip()
+
+
+# Check the editable chapter against the public source copy when available.
+# The deployable gh-pages tree omits the Fortran sources.
+def check_parameters(body):
+    fragment = html.fragment_fromstring(body, create_parent='article')
+    rows = fragment.xpath('//tr[@data-param]')
+    names = [row.get('data-param') for row in rows]
+    if not names or len(names) != len(set(names)):
+        raise ValueError('Empty or duplicate SIESTA_INFO parameter rows')
+    sources = repo / source / 'SIESTA-lyh' / 'Sources'
+    if not sources.is_dir():
+        return
+    reader = (sources / 'siesta_namelist.f90').read_text()
+    code = re.sub(r'!.*', '', reader).upper()
+    group = re.search(r'NAMELIST\s*/\s*SIESTA_INFO\s*/(.*?)\bCONTAINS\b', code, re.S)
+    declared = set(re.findall(r'[A-Z]\w*', group[1]))
+    if declared != set(names):
+        raise ValueError(f'Parameters differ from SIESTA_INFO: {sorted(declared ^ set(names))}')
+    reset = re.search(r'SUBROUTINE\s+siesta_namelist_read\b(.*?)CALL\s+safe_open',
+                      reader, re.I | re.S)[1]
+    values = {key.upper(): value for key, value in
+              re.findall(r'^\s*(\w+)\s*=\s*(\S+)', reset, re.M)}
+    shared = (sources / 'shared_data.f90').read_text()
+    peak = re.search(r'\bgmres_peak\s*=\s*(\d+)', shared, re.I)[1]
+    aliases = {'.TRUE.': 'T', '.FALSE.': 'F', 'GMRES_PEAK': peak}
+    for row, name in zip(rows, names):
+        raw = values[name]
+        if not raw.startswith(("'", '"')):
+            raw = raw.upper().removesuffix('_DP')
+        shown = row.xpath('string(./td[2]/code)')
+        if (shown != aliases.get(raw, raw) or row.get('id') != name.lower()
+                or row.xpath('string(./th/a[1]/code)') != name):
+            raise ValueError(f'Check default or anchor for {name} in parameters.html')
+
+check_parameters(contents[parameters])
 assets = repo/source/'assets'
 (assets/'legacy-links.js').write_text('''// Preserve bookmarks to sections of the original single-page manual.
 (() => {
@@ -175,6 +214,13 @@ for page,body in contents.items():
     def traverse(node):
         global title, anchor
         if not isinstance(node.tag,str): return
+        if page == parameters and node.tag=='tr':
+            name = node.get('data-param')
+            if name:
+                info = ' · '.join(visible(cell) for cell in node.xpath('./td'))
+                entries.append(dict(section=section, title=name+' · '+title,
+                                    text='输入参数表 · '+info, url=url+'#'+node.get('id')))
+            return
         if node.tag=='li' and node.xpath('./h3'):
             for child in node: traverse(child)
             return

@@ -5,6 +5,7 @@
 | 栏目 | 内容 |
 | --- | --- |
 | [使用手册](https://yihui-l.github.io/SIESTA-websites/Source-Code/) | 从 VMEC 参考网格出发，说明三维力平衡、理想位移与人工电阻。按边界条件查阅输入、运行和检查点。 |
+| [输入参数表](https://yihui-l.github.io/SIESTA-websites/Source-Code/parameters.html) | 按名称或用途筛选 `&SIESTA_INFO` 的 46 个参数，查阅类型、默认值、约束与源码。 |
 | [SIESTA-lyh 改动记录](https://yihui-l.github.io/SIESTA-websites/Source-Code/changes.html) | 34 项改动按平衡演化、网格、输入输出、混合并行和测试工具归类，另列验证范围。 |
 | [算例](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/) | 对照 W7-X EIM 的四组归档计算。各例提供输入、日志、检查点、庞加莱截面、压强和电流图。 |
 | 0.8% β · [固定边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta008-fixed.html) · [自由边界](https://yihui-l.github.io/SIESTA-websites/SIESTA-lyh-example/beta008-free.html) | 目标 β 对应的 VMEC 平衡。两例终态 F² 分别为 2.14 × 10⁻¹¹ 和 2.07 × 10⁻⁷。 |

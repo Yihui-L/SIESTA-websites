@@ -211,3 +211,43 @@ figcaption { color: var(--muted); margin-top: .38rem; font-size: .86rem; }
 @media (max-width: 760px) {
  .document .case-gallery,.document .ipo-steps { grid-template-columns: 1fr; }
 }
+
+/* Namelist reference */
+.parameter-filter { border-block: 1px solid var(--line); margin: 1.1rem 0 .7rem; }
+.parameter-filter input { width: min(100%, 21rem); padding: .36rem .6rem; font-size: .91rem; }
+.parameter-filter button {
+  padding: .32rem .74rem; border: 1px solid #b9cbd7; border-radius: 4px; background: white;
+  color: #205579; font: 700 .9rem/1.7 var(--sans); cursor: pointer;
+}
+.parameter-filter button:hover { background: var(--pale); }
+.parameter-filter output { margin-inline-start: auto; }
+.parameter-content .param-index { gap: .3rem 1.1rem; font-size: .9rem; }
+.document .parameter-content .table-wrap table { min-width: 0; }
+.parameter-content thead th { color: #205579; background: #e6eef4; }
+.parameter-content thead th:first-child { width: 12.6rem; }
+.parameter-content thead th:nth-child(2) { width: 6.4rem; }
+.parameter-content thead th:nth-child(3) { width: 5.9rem; }
+.parameter-content :is(th,td) { padding: .65rem .7rem; }
+.parameter-content td code { font-size: .89em; }
+.parameter-content td:nth-child(3) code,.parameter-content th code {
+  font-size: .85rem; padding: 0; color: inherit; background: none; border: none;
+}
+.parameter-content th a,.parameter-content th a:visited { color: #205579; }
+.parameter-content th a.source-ref {
+  display: block; width: fit-content; font: 400 .8rem/1.8 var(--sans); color: var(--link);
+}
+.parameter-content tr:target { background: #fff2d2; box-shadow: inset 3px 0 #af7513; }
+.parameter-content tr:hover:not(:target) { background: #edf3fc; }
+@media screen and (min-width: 769px) and (max-width: 1090px), screen and (max-width: 700px) {
+  .parameter-filter input { flex: 1 1 12rem; min-width: 9rem; }
+  .parameter-filter output { margin: 0; }
+  .parameter-content :is(table,tbody) { display: block; }
+  .parameter-content thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .parameter-content tr[data-param] { display: grid; grid-template-columns: auto 1fr; padding: .85rem; border-top: 1px solid var(--line); }
+  .parameter-content :is(th,td) { padding: 0; border: none; }
+  .parameter-content tbody th { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+  .parameter-content td:nth-child(2),.parameter-content td:nth-child(3) { font-size: .83rem; color: #555; margin: .22rem .8rem .3rem 0; }
+  .parameter-content td:nth-child(2) br { display: none; }
+  .parameter-content td:nth-child(3)::before { content: "默认值 "; }
+  .parameter-content td:last-child { grid-column: 1 / -1; }
+}
